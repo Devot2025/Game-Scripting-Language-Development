@@ -97,33 +97,28 @@ typedef struct Sce_Ctx_Dynamic_Links{
     size_t size_;
     ctx_error_t status_;
 }Sce_Ctx_Dynamic_Links;
-/*一旦値分けをする今後の仕様によりVALUE*/
 struct Sce_Run_Base_Type_Value{
 	union{
-		void *nnvalue;/**none pointer*/
-		void *nlvalue;/**null->算術エラー*/
-		void* vvalue;/**virtual -> 初期値*/
+		void *nnvalue;
+		void *nlvalue;
+		void* vvalue;
 		bool bvalue;
 		uint8_t cvalue;
 		int64_t ivalue;
 		float fvalue;
 		double dvalue;
-		/**下に行くほど表現力が強くなるのと全体で演算互換性を保つ*/
 	};
 };
 struct Sce_Run_Container_Type_Value{
 	union{
-		/**コンテナ型*/
 		Sce_Strings* ssvalue;
 		struct Sce_List_Array* lavalue;
 		struct Sce_Stacks_Object* stvalue;
 		struct Sce_Bytes * byvalue;
-		/*特定の算術演算には対応しているコンテナ的な振る舞いをする*/
 	};
 };
 struct Sce_Run_Resource_Type_Value{
 	union{
-		/*リソース型*/
 		struct Sce_Virtual_Memory* mvalue;
 		sce_built_in_func_api blvalue;
 		struct Sce_VM_Overload_Label* lvalue;
@@ -135,7 +130,6 @@ struct Sce_Run_Resource_Type_Value{
 		struct Sce_VM_OS_Thread * thvalue;
 		struct Sce_External_Objects * eovalue;
 		sce_size_t sszvalue;
-		/*算術演算や算術的値を持たない*/
 	};
 };
 struct Sce_Run_Game_Object_Type_Value{
@@ -146,7 +140,6 @@ struct Sce_Run_Game_Object_Type_Value{
 		struct Sce_Quat_Object *         qvalue;
 		struct Sce_Game_Engine_Object * geovalue;
 	};
-	/*ゲームオブジェクト*/
 };
 struct Sce_Run_User_Object_Type_Value{
 	union{
