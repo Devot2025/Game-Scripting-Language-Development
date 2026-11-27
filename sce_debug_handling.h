@@ -11,4 +11,4 @@ sce_type_struct(
 	uint32_t col;
 );
 
-#endif //_SCE_DEBUG_HANDLING_H_
+#endif 

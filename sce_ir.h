@@ -2,128 +2,107 @@
 #define _SCE_IR_H_
 #include "sce_parser.h"
 #include "sce_ir_helper.h"
-/*
-NAME A:
-LABEL END:
-LABEL START;
-GOTO %IF;
-GOTO EXIT;
-LABEL %IF:
-GOTO EXIT;
-GOTO EXIT
 
-*/
 
 static const uint8_t* debug_sce_ir_strs[] = {
 	SET_SCE_BINARY_MACHINE_TYPE(CONVERT_DEFINE_STR)
 };
+
 #define E_SCE_IR_STSRING_OFFSET 17
 #define GET_SCE_IR_STRING(ir) debug_sce_ir_strs[ir->sce_bmr_code] + E_SCE_IR_STSRING_OFFSET
 
-static const char call_write_string__[] = "__write__";
-static const char call_read_string__[]  = "__read__";
-static const char call_open_string__[]  = "__open__";
-static const char call_close_string__[] = "__close__";
-static const char call_type_string__[]  = "type";
-static const char call_len_string__[]   = "len";
-static const char call_swap_string__[]   = "swap";
-static const char call_sum_string__[]   = "sum";
-
-
-static const char global_label[]    = "%global";
-static const char start_label[]     = "%start";
-static const char main_label[]      = "%main";
-static const char end_label[]       = "%end";
-static const char exit_label[]      = "%exit";
-static const char if_label_prefix[] = "%%if%lu";
-
-static const char  end_while_label_prefix[] = "%%endwhile%lu";
-static const char left_hand_value_error[]        = "Error : The left-hand side value must be a substituted value.";
-static const char already_name_value_error[]     = "Error : %s is already defined.";
-static const char not_defined_name_value_error[] = "Error : %s is not defined.";
-static const char access_member_error[] = "Error : expect to ';'.";
-#define IF_LABEL_PREFIX_SIZE sizeof(if_label_prefix) - 1
-#define START_LABEL_PREFIX_SIZE sizeof(start_label) - 1
-#define MAIN_LABEL_PREFIX_SIZE sizeof(main_label) - 1
-#define END_LABEL_PREFIX_SIZE sizeof(end_label) - 1
-#define system_call_write_args__ 3
-#define system_call_read_args__ 2
-#define system_call_open_args__ 2
-#define SYSTEM_CALL_NULL    0x0
-#define SYSTEM_CALL_WRITE   0x1
-#define SYSTEM_CALL_READ    0x2
-#define SYSTEM_CALL_OPEN    0x3
-#define SYSTEM_CALL_CLOASE  0x4
-#define SYSTEM_CALL_TYPE    0x5
-#define SYSTEM_CALL_WRITE_STRING call_write_string__
-#define SYSTEM_CALL_READ_STRING  call_read_string__
-#define SYSTEM_CALL_OPEN_STRING  call_open_string__
-#define SYSTEM_CALL_LEN_STRING  call_len_string__
-/**
-* SVR IS SCE VIRTUAL REGISTER.
-* THIS IS GENERAL PURPOSE OBJECTS TYPE REGISTER.
-* 
-* MOV SVR false
-* MOV SVR vec3(1.0)
-* MOV SVR 0
-* MOV SVR SVR
-* MOV SVR i
-* 
-* 
-*/
 #define CONST_128_BYTE (2u << 6u)
-typedef struct Sce_Binary_Machine_Instrcution {
-	struct Sce_Binary_Machine_Instructions* next;
-	union Sce_Binarys {
-		Sce_Binary_Instruction sce_bmr_code;
-		uint32_t ope;
-		int64_t iope;
-		uint8_t* sope;
-		void * vope;
-		uint8_t cope;
-		float fope;
-		bool bope;
-	} sce_b;
 
-}Sce_Binary_Machine_Instrcution;
 typedef struct Object_Name_Chain {
 	struct Object_Name_Chain* next_;
 	const uint8_t* name_;
+	union{
+		uint32_t local_stack_id;
+		uint32_t overload;
+		/* data */
+	};
+	
 }Object_Name_Chain;
+
+
 typedef struct Nest_Object_Chain {
 	Object_Name_Chain* object_;
+	Object_Name_Chain* label_;
 	struct Nest_Object_Chain* next_;
-	const uint8_t* name_;
+	const uint8_t * name_;
+	const uint8_t * names_;
 }Nest_Object_Chain;
 typedef struct Sce_Max_Registers_Chain {
 	uint32_t max_registers;
 	struct Sce_Max_Registers_Chain* next_;
 }Sce_Max_Registers_Chain;
+typedef struct Sce_Event_Name_Lists{
+	Sce_Binary_Symbols_Data * symbol_;
+	Sce_Binary_Symbols_Data * e_symbol_;
+	size_t size_;
+	size_t cap_;
+	size_t e_size_;
+	size_t e_cap_;
+}Sce_Event_Name_Lists;
+typedef struct Sce_Using_Data{
+	Sce_Binary_Symbols_Data using_;
+	
+}Sce_Using_Data;
+
+typedef struct Sce_Using_Name_Lists{
+	Sce_Binary_Symbols_Data *data_;
+	Sce_Ast_Node * global_func_decl_;
+	Sce_Ast_Node * global_func_decl_tail_;
+	Sce_Ast_Node * another_;
+	Sce_Ast_Node * another_tail_;
+	Sce_Ast_Node * expr_;
+	Sce_Ast_Node * expr_tail_;
+	size_t cap_;
+	size_t size_;
+}Sce_Using_Name_Lists;
+typedef struct Sce_Section_Const_Lists{
+	uint8_t  * buffer_;
+	size_t   * buf_size;
+	size_t len_;
+	size_t cap_;
+	size_t bs_len_;
+	size_t bs_cap_;
+}Sce_Section_Const_Lists;
 typedef struct Sce_Create_Binary_Machine_Code_Data {
 	Sce_Ast_Node* ast_;
-	Sce_Binary_Machine_Instructions* sce_bmi;
-	Sce_Binary_Machine_Instructions* sce_bmi_head;
-	Sce_Binary_Machine_Instructions* sce_bmi_global;
-	Sce_Binary_Machine_Instructions* sce_bmi_global_head;
+	Sce_Binary_Machine_Instructions* sce_bmi_array;
+	size_t sce_bmi_count;
+	size_t sce_bmi_capacity;
+	Sce_Binary_Machine_Instructions* sce_bmi_global_array;
+	Sce_Using_Name_Lists using_name;
+	Sce_Section_Const_Lists const_sections_name;
+	Sce_Dynamic_Link* os_dl;
+	size_t d_count;
+	size_t d_cap;
+	size_t sce_bmi_global_count;
+	size_t sce_bmi_global_capacity;
 	uint8_t has_phase_label;
 	bool is_error;
+	uint32_t end_;
+	uint32_t beg_;
+	size_t exit_label_id;
+	size_t all_break_exit_label_id;
 	uint32_t sv_registers;
 	uint32_t sv_local_label;
+	uint32_t local_object_id;
 	uint8_t sv_local_label_buf[CONST_128_BYTE];
 	uint32_t num;
+	Sce_Event_Name_Lists struct_;
+	Sce_Event_Name_Lists e_list;
 	Nest_Object_Chain* now_;
 	U8_String_Buffers now_nest_name_;
 	const char* now_function_name_;
 	size_t now_function_name_size_;
 	Sce_Max_Registers_Chain* state_register_max_chain;
 }Sce_Create_Binary_Machine_Code_Data;
-/*
-* 0 ERROR REGISTER
-* 1 ~ 127
-* RETURN
-* 128
-* 
-*/
+#define range_checker(i__, min__, max__) min__ < i__ && i__ < max__  
+
+#define svr_range_checker(i__, bm__) range_checker(i__, SCE_VIRTUAL_GENERAL_REGISTER_MAX, SCE_VIRTUAL_GENERAL_REGISTER_MAX + (bm__).local_object_id + 1)
 
 sce_si_strap uint32_t now_sce_virtual_register(Sce_Create_Binary_Machine_Code_Data* sce_bm_data) {
 	return sce_bm_data->sv_registers;
@@ -131,6 +110,12 @@ sce_si_strap uint32_t now_sce_virtual_register(Sce_Create_Binary_Machine_Code_Da
 sce_si_strap uint32_t new_sce_virtual_register(Sce_Create_Binary_Machine_Code_Data* sce_bm_data) {
 	sce_bm_data->sv_registers++;
 	if (sce_bm_data->sv_registers == SCE_VIRTUAL_REGISTER_CMP_RETURN) sce_bm_data->sv_registers++;
+
+	if(sce_bm_data->local_object_id) {
+		uint32_t res_ = sce_bm_data->local_object_id + SCE_VIRTUAL_GENERAL_REGISTER_MAX;
+		if(sce_bm_data->sv_registers > SCE_VIRTUAL_GENERAL_REGISTER_MAX && res_ >= sce_bm_data->sv_registers) sce_bm_data->sv_registers = sce_bm_data->local_object_id + SCE_VIRTUAL_GENERAL_REGISTER_MAX + 1;
+	}
+
 	return sce_bm_data->sv_registers;
 }
 
@@ -138,15 +123,34 @@ sce_si_strap void delete_sce_virtual_register(Sce_Create_Binary_Machine_Code_Dat
 
 	if (!sce_bm_data->sv_registers) return;
 	sce_bm_data->sv_registers--;
+	if(sce_bm_data->local_object_id) {
+		uint32_t res_ = sce_bm_data->local_object_id + SCE_VIRTUAL_GENERAL_REGISTER_MAX;
+		if(res_ <= sce_bm_data->sv_registers) sce_bm_data->sv_registers = SCE_VIRTUAL_GENERAL_REGISTER_MAX;
+	}
 	if (sce_bm_data->sv_registers == SCE_VIRTUAL_REGISTER_CMP_RETURN) sce_bm_data->sv_registers--;
+
 }
+
+
+
 
 sce_si_strap void delete_sce_virtual_registers(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, uint32_t idx) {
 	if (sce_bm_data->sv_registers < idx) return;
 	sce_bm_data->sv_registers -= idx;
+	if(sce_bm_data->local_object_id) {
+		uint32_t res_ = sce_bm_data->local_object_id + SCE_VIRTUAL_GENERAL_REGISTER_MAX;
+		if(res_ <= sce_bm_data->sv_registers) sce_bm_data->sv_registers = SCE_VIRTUAL_GENERAL_REGISTER_MAX;
+	}
 	if (sce_bm_data->sv_registers == SCE_VIRTUAL_REGISTER_CMP_RETURN) sce_bm_data->sv_registers--;
-
 }
+sce_si_strap bool delete_sce_local_test_virtual_registers(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, uint32_t idx) {
+
+	if(range_checker(idx, SCE_VIRTUAL_GENERAL_REGISTER_MAX, SCE_VIRTUAL_GENERAL_REGISTER_MAX + sce_bm_data->local_object_id + 1)) return idx;
+	delete_sce_virtual_registers(sce_bm_data, 1);
+	return sce_bm_data->sv_registers;
+}
+
+	
 
 sce_si_strap void reset_sce_virtual_register(Sce_Create_Binary_Machine_Code_Data* sce_bm_data) {
 	if (SCE_VIRTUAL_GENERAL_REGISTER_MAX < sce_bm_data->sv_registers &&
@@ -158,18 +162,21 @@ sce_si_strap void reset_sce_virtual_register(Sce_Create_Binary_Machine_Code_Data
 sce_si_strap void set_sce_virtual_register(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, uint32_t idx) {
 	sce_bm_data->sv_registers = idx;
 }
-Sce_Binary_Machine_Instructions* sce_start_build_binary_run_code(bool * is_error, Sce_Ast_Node* left);
+Sce_Binary_Section sce_start_build_binary_run_code(bool * is_error, Sce_Ast_Node* left);
+void delete_sce_binary_instructions(Sce_Binary_Section* instructions);
 void build_sce_binary_run_code_module(Sce_Create_Binary_Machine_Code_Data* sce_bm_data);
-void build_sce_binary_run_code_toplevel_statement(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast);
+int build_sce_binary_run_code_toplevel_statement(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast);
 void build_sce_binary_run_code_name(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast);
 void build_sce_binary_run_code_decl(Sce_Create_Binary_Machine_Code_Data* sce_bm_data);
 void build_sce_binary_run_code_args(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast);
-void build_sce_binary_run_code_sections(Sce_Binary_Machine_Instructions** init_inst_, Sce_Binary_Machine_Instructions** head_, Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast);
+uint32_t build_sce_binary_run_code_basic_array_symbol_iden(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast) ;
+void build_sce_binary_run_code_sections(size_t* last_inst_index_, Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast);
 uint32_t build_sce_binary_run_code_basic_symbol_iden_and_decl(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast);
 uint32_t build_sce_binary_run_code_basic_symbol_iden(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast);
 uint32_t build_sce_binary_run_code_basic_symbol_iden_and_decl(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast);
+uint32_t build_sce_binary_run_code_const_basic_iden(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast) ;
 uint32_t build_sce_binary_run_code_basic_const_iden(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast);
 uint32_t build_sce_binary_run_code_expr_statement(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast);
 uint32_t build_sce_binary_run_code_expr_ope(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast);
 uint32_t build_sce_binary_run_code_basic_iden(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast);
-#endif // !_SCE_IR_H_
+#endif 

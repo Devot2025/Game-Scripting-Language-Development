@@ -57,16 +57,16 @@ close(fd)
 #define SYSTEM_CALL_OPEN_APPEND__(fd, path) \
 ((fd) = open(path, O_WRONLY | O_CREAT | O_APPEND, 0644))
 
-#endif // OS branch
+#endif 
 
 
 #else 
-// When it's troublesome (lol)
+
 #include <stdio.h>
 #include <stdint.h>
 
-#define SYSTEM_CALL_WRITE__(fp, buf, size) \
-fwrite(buf, sizeof(uint8_t), size, fp)
+#define SYSTEM_CALL_WRITE__(fp, type, buf, size) \
+fwrite(buf, sizeof(type), size, fp)
 
 #define SYSTEM_CALL_READ__(fp, buf, size) \
 fread(buf, sizeof(uint8_t), size, fp)
@@ -89,4 +89,4 @@ fclose(fp)
 #define SYSTEM_CALL_OPEN_APPEND__(fp, path) \
 ((fp) = fopen(path, "ab"))
 
-#endif // SYSTEM_OS_
+#endif 

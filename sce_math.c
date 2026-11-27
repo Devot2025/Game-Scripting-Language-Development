@@ -1,1 +1,222 @@
 ﻿#include "sce_math.h"
+#include "math.h"
+#define SQRT_DEFINE_ARGS 2
+sce_dl_strap sce_built_in_basic_define(sin){
+        
+    if (SQRT_DEFINE_ARGS != argc) {
+        ctx_function_argc_failed(*dst_, "sqrt", argc,	SQRT_DEFINE_ARGS);
+        return;
+    }
+    Sce_Virtual_Register * svr1 = (svrs_access_begin(svrs) + 1);
+    Sce_Virtual_Register * svrr = svrs + SCE_VIRTUAL_REGISTER_RETURN;
+    svr1 = sce_resolve_register_type(svr1);
+    if(!svr1){
+        return;
+    }
+    double ret_ = 0;
+    switch (svr1->sce_run_value.value_type){    
+    case E_Sce_Run_Virtual_Value:
+        set_register_double_value(*svrr, 0.0);
+    return;
+    case E_Sce_Run_Bool_Value:
+        ret_ = (double)access_svr_bvalue(*svr1);
+    break;
+    case E_Sce_Run_Char_Value:
+        ret_ = (double)access_svr_cvalue(*svr1);
+        break;
+    case E_Sce_Run_Int_Value:
+        ret_ = (double)access_svr_ivalue(*svr1);
+        break;
+    case E_Sce_Run_Float_Value:
+        ret_ = (double)access_svr_fvalue(*svr1);
+        break;
+    default:
+        calc_numeric_type_failed(*dst_, run_value_type_str[svr1->sce_run_value.value_type]);
+        return;
+    }
+    ret_ = sin(ret_);
+    set_register_double_value(*svrr, ret_);
+}
+sce_dl_strap sce_built_in_basic_define(cos){
+        
+    if (SQRT_DEFINE_ARGS != argc) {
+        ctx_function_argc_failed(*dst_, "sqrt", argc,	SQRT_DEFINE_ARGS);
+        return;
+    }
+    Sce_Virtual_Register * svr1 = (svrs_access_begin(svrs) + 1);
+    Sce_Virtual_Register * svrr = svrs + SCE_VIRTUAL_REGISTER_RETURN;
+    svr1 = sce_resolve_register_type(svr1);
+    if(!svr1){
+        return;
+    }
+    double ret_ = 0;
+    switch (svr1->sce_run_value.value_type){    
+    case E_Sce_Run_Virtual_Value:
+        set_register_double_value(*svrr, 0.0);
+    return;
+    case E_Sce_Run_Bool_Value:
+        ret_ = (double)access_svr_bvalue(*svr1);
+    break;
+    case E_Sce_Run_Char_Value:
+        ret_ = (double)access_svr_cvalue(*svr1);
+        break;
+    case E_Sce_Run_Int_Value:
+        ret_ = (double)access_svr_ivalue(*svr1);
+        break;
+    case E_Sce_Run_Float_Value:
+        ret_ = (double)access_svr_fvalue(*svr1);
+        break;
+    default:
+        calc_numeric_type_failed(*dst_, run_value_type_str[svr1->sce_run_value.value_type]);
+        return;
+    }
+    ret_ = cos(ret_);
+    set_register_double_value(*svrr, ret_);
+}
+sce_dl_strap sce_built_in_basic_define(tan){
+    if (SQRT_DEFINE_ARGS != argc) {
+        ctx_function_argc_failed(*dst_, "sqrt", argc,	SQRT_DEFINE_ARGS);
+        return;
+    }
+    Sce_Virtual_Register * svr1 = (svrs_access_begin(svrs) + 1);
+    Sce_Virtual_Register * svrr = svrs + SCE_VIRTUAL_REGISTER_RETURN;
+    svr1 = sce_resolve_register_type(svr1);
+    if(!svr1){
+        return;
+    }
+    double ret_ = 0;
+    switch (svr1->sce_run_value.value_type){    
+    case E_Sce_Run_Virtual_Value:
+        set_register_double_value(*svrr, 0.0);
+    return;
+    case E_Sce_Run_Bool_Value:
+        ret_ = (double)access_svr_bvalue(*svr1);
+    break;
+    case E_Sce_Run_Char_Value:
+        ret_ = (double)access_svr_cvalue(*svr1);
+        break;
+    case E_Sce_Run_Int_Value:
+        ret_ = (double)access_svr_ivalue(*svr1);
+        break;
+    case E_Sce_Run_Float_Value:
+        ret_ = (double)access_svr_fvalue(*svr1);
+        break;
+    default:
+        calc_numeric_type_failed(*dst_, run_value_type_str[svr1->sce_run_value.value_type]);
+        return;
+    }
+    ret_ = tan(ret_);
+    set_register_double_value(*svrr, ret_);
+}
+sce_dl_strap sce_built_in_basic_define(exp){
+        
+    if (SQRT_DEFINE_ARGS != argc) {
+        ctx_function_argc_failed(*dst_, "sqrt", argc,	SQRT_DEFINE_ARGS);
+        return;
+    }
+    Sce_Virtual_Register * svr1 = (svrs_access_begin(svrs) + 1);
+    Sce_Virtual_Register * svrr = svrs + SCE_VIRTUAL_REGISTER_RETURN;
+    svr1 = sce_resolve_register_type(svr1);
+    if(!svr1){
+        return;
+    }
+    double ret_ = 0;
+    switch (svr1->sce_run_value.value_type){    
+    case E_Sce_Run_Virtual_Value:
+        set_register_double_value(*svrr, 0.0);
+    return;
+    case E_Sce_Run_Bool_Value:
+        ret_ = (double)access_svr_bvalue(*svr1);
+    break;
+    case E_Sce_Run_Char_Value:
+        ret_ = (double)access_svr_cvalue(*svr1);
+        break;
+    case E_Sce_Run_Int_Value:
+        ret_ = (double)access_svr_ivalue(*svr1);
+        break;
+    case E_Sce_Run_Float_Value:
+        ret_ = (double)access_svr_fvalue(*svr1);
+        break;
+    default:
+        calc_numeric_type_failed(*dst_, run_value_type_str[svr1->sce_run_value.value_type]);
+        return;
+    }
+    ret_ = exp(ret_);
+    set_register_double_value(*svrr, ret_);
+}
+sce_dl_strap sce_built_in_basic_define(){
+        
+    if (SQRT_DEFINE_ARGS != argc) {
+        ctx_function_argc_failed(*dst_, "sqrt", argc,	SQRT_DEFINE_ARGS);
+        return;
+    }
+    Sce_Virtual_Register * svr1 = (svrs_access_begin(svrs) + 1);
+    Sce_Virtual_Register * svrr = svrs + SCE_VIRTUAL_REGISTER_RETURN;
+    svr1 = sce_resolve_register_type(svr1);
+    if(!svr1){
+        return;
+    }
+    double ret_ = 0;
+    switch (svr1->sce_run_value.value_type){    
+    case E_Sce_Run_Virtual_Value:
+        set_register_double_value(*svrr, 0.0);
+    return;
+    case E_Sce_Run_Bool_Value:
+        ret_ = (double)access_svr_bvalue(*svr1);
+    break;
+    case E_Sce_Run_Char_Value:
+        ret_ = (double)access_svr_cvalue(*svr1);
+        break;
+    case E_Sce_Run_Int_Value:
+        ret_ = (double)access_svr_ivalue(*svr1);
+        break;
+    case E_Sce_Run_Float_Value:
+        ret_ = (double)access_svr_fvalue(*svr1);
+        break;
+    default:
+        calc_numeric_type_failed(*dst_, run_value_type_str[svr1->sce_run_value.value_type]);
+        return;
+    }
+    ret_ = cos(ret_);
+    set_register_double_value(*svrr, ret_);
+}
+
+sce_dl_strap sce_built_in_basic_define(sqrt){
+    //printf("BUILTIN FUNCTION\n");
+
+    if (SQRT_DEFINE_ARGS != argc) {
+	    ctx_function_argc_failed(*dst_, "sqrt", argc,	SQRT_DEFINE_ARGS);
+	    return;
+    }
+
+    Sce_Virtual_Register * svr1 = (svrs_access_begin(svrs) + 1);
+    Sce_Virtual_Register * svrr = svrs + SCE_VIRTUAL_REGISTER_RETURN;
+    svr1 = sce_resolve_register_type(svr1);
+    if(!svr1){
+        return;
+    }
+    double ret_ = 0;
+    switch (svr1->sce_run_value.value_type){    
+    case E_Sce_Run_Virtual_Value:
+        set_register_double_value(*svrr, 0.0);
+    return;
+    case E_Sce_Run_Bool_Value:
+        ret_ = (double)access_svr_bvalue(*svr1);
+    break;
+    case E_Sce_Run_Char_Value:
+        ret_ = (double)access_svr_cvalue(*svr1);
+        break;
+    case E_Sce_Run_Int_Value:
+        ret_ = (double)access_svr_ivalue(*svr1);
+        break;
+    case E_Sce_Run_Float_Value:
+        ret_ = (double)access_svr_fvalue(*svr1);
+        break;
+        
+    default:
+        calc_numeric_type_failed(*dst_, run_value_type_str[svr1->sce_run_value.value_type]);
+        return;
+    }
+    ret_ = sqrt(ret_);
+    set_register_double_value(*svrr, ret_);
+}

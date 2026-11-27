@@ -21,13 +21,13 @@ static inline bool u8strs_str__(const uint8_t** byte__, const uint8_t* str__) {
 }
 static inline bool is_u8byte_utf8words(uint8_t byte__) {
 
-	/* ASCII */
+	
 	if ((byte__ >= 'A' && byte__ <= 'Z') ||
 		(byte__ >= 'a' && byte__ <= 'z')) {
 		return true;
 	}
 
-	/* UTF-8 start byte */
+	
 	if ((byte__ & 0x80) != 0) {
 		return true;
 	}
@@ -123,12 +123,7 @@ static inline void append_u8_byte_u8_string_basic(U8_String_Buffers* u8_string_b
 	insert_u8_byte_u8_string_buffer(u8_string_buffers, '\0');
 }
 static inline void append_u8_byte_u8_string(U8_String_Buffers* u8_string_buffers, const uint8_t *str__) {
-	/**
-	* 0 1 2 3
-	* 'A' 'B 'C'
-	* len = 3
-	* 
-	*/
+	
 	uint32_t len_ = u8strlen_u32(str__);
 	size_t tmp_size = u8_string_buffers->size__;
 	if (!safety_realloc(
@@ -203,6 +198,18 @@ static inline bool upper_u8_string_bufferr(U8_String_Buffers* u8_string_buffers)
 	}
 	return true;
 }
+static inline int64_t to_int_u8_string_bufferr(U8_String_Buffers* u8_string_buffers) {
+	uint8_t * end_;
+	return (int64_t)strtoll(u8_string_buffers->str__, (char**)&end_, 10);
+}
+static inline float to_float_u8_string_bufferr(U8_String_Buffers* u8_string_buffers) {
+	uint8_t * end_;
+	return strtof(u8_string_buffers->str__, (char**)&end_);
+}
+static inline double to_double_u8_string_bufferr(U8_String_Buffers* u8_string_buffers) {
+	uint8_t * end_;
+	return strtod(u8_string_buffers->str__, (char**)&end_);
+}
 
 static inline bool lower_u8_string_bufferr(U8_String_Buffers* u8_string_buffers) {
 	for (uint8_t* u_ = u8_string_buffers->str__; *u_;) {
@@ -213,7 +220,10 @@ static inline bool lower_u8_string_bufferr(U8_String_Buffers* u8_string_buffers)
 	}
 	return true;
 }
-
+static inline bool is_same_u8_string_buffers_str(U8_String_Buffers* u8_string_buffers_1, const uint8_t * str, size_t size_) {
+	if (u8_string_buffers_1->index__ != size_) return false;
+	return smart_memsame(u8_string_buffers_1->str__, str, uint8_t, u8_string_buffers_1->index__);
+}
 static inline bool is_same_u8_string_buffers(U8_String_Buffers* u8_string_buffers_1, U8_String_Buffers* u8_string_buffers_2) {
 	if (u8_string_buffers_1->index__ != u8_string_buffers_2->index__) return false;
 	return smart_memsame(u8_string_buffers_1->str__, u8_string_buffers_2->str__, uint8_t, u8_string_buffers_1->index__);
@@ -249,10 +259,14 @@ static inline uint8_t* multidysnprinf(uint32_t* size_, uint8_t * format_,...) {
 		va_end(va__);
 		return NULL;
 	}
-	len_ += 1;
-	*size_ = len_;
-	uint8_t* buf_ = smart_malloc(uint8_t, *size_);
-	(void)vsnprintf((char*)buf_, len_, (char*)format_, va__);
+	*size_ = (uint32_t)len_;
+	uint8_t* buf_ = smart_malloc(uint8_t, (size_t)len_ + 1);
+	if (!buf_) {
+		va_end(va_);
+		va_end(va__);
+		return NULL;
+	}
+	(void)vsnprintf((char*)buf_, (size_t)len_ + 1, (char*)format_, va__);
 	va_end(va_);
 	va_end(va__);
 	return buf_;

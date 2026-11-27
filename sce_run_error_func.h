@@ -4,7 +4,7 @@
 
 #define GET_ERROR_STRING(dst, format, ...)\
 	do{\
-		uint32_t req = snprintf(NULL, 0, "error : "format, ##__VA_ARGS__);\
+		uint32_t req = (uint32_t)snprintf(NULL, 0, "error : "format, ##__VA_ARGS__);\
 		req += 1;\
 		dst =\
 		smart_malloc(uint8_t, req);\
@@ -19,4 +19,4 @@
 	}while(0)
 
 
-#endif // !_SCE_RUN_ERROR_FUNC_H_
+#endif 

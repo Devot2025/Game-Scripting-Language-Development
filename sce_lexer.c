@@ -1,12 +1,61 @@
 #include "sce_lexer.h"
 
-//typedef struct Token_
-#define SCE_TOKENS_ARRAY(...) {__VA_ARGS__, NULL}
+const Sce_Lexer_Token_Definition sce_lexer_reserved_token_matrix[] = {
+	{ "using", E_Sce_Lexer_Keyword },//0
+	{ "link", E_Sce_Lexer_Keyword },//1
+	{ "while", E_Sce_Lexer_Keyword },//2
+	{ "for", E_Sce_Lexer_Keyword },//3
+	{ "switch", E_Sce_Lexer_Keyword },//4
+	{ "case", E_Sce_Lexer_Keyword },//5
+	{ "default", E_Sce_Lexer_Keyword },//6
+	{ "break", E_Sce_Lexer_Keyword },//7
+	{ "abreak", E_Sce_Lexer_Keyword },//8
+	{ "if", E_Sce_Lexer_Keyword },//9
+	{ "else", E_Sce_Lexer_Keyword },//10
+	{ "name", E_Sce_Lexer_Keyword },//11
+	{ "next", E_Sce_Lexer_Keyword },//12
+	{ "start", E_Sce_Lexer_Keyword },//13
+	{ "main", E_Sce_Lexer_Keyword },//14
+	{ "end", E_Sce_Lexer_Keyword },//15
+	{ "exit", E_Sce_Lexer_Keyword },//16
+	{ "once", E_Sce_Lexer_Keyword },//17
+	{ "repeat", E_Sce_Lexer_Keyword },//18
+	{ "bool", E_Sce_Lexer_Keyword },//19
+	{ "char", E_Sce_Lexer_Keyword },//20
+	{ "int", E_Sce_Lexer_Keyword },//21
+	{ "float", E_Sce_Lexer_Keyword },//22
+	{ "double", E_Sce_Lexer_Keyword },//23
+	{ "str", E_Sce_Lexer_Keyword },//24
+	{ "vec2", E_Sce_Lexer_Keyword },//25
+	{ "vec3", E_Sce_Lexer_Keyword },//26
+	{ "vec4", E_Sce_Lexer_Keyword },//27
+	{ "quat", E_Sce_Lexer_Keyword },//28
+	{ "obj", E_Sce_Lexer_Keyword },//29
+	{ "return", E_Sce_Lexer_Keyword },
+	{ "ope", E_Sce_Lexer_Keyword },
+	{ "false", E_Sce_Lexer_Bool_Literal },
+	{ "true", E_Sce_Lexer_Bool_Literal },
+	{ NULL, E_Sce_Lexer_NULL }
+};
+
+const char* const sce_lexer_two_byte_operator_matrix[] = {
+	"==", "!=", "+=", "-=", "*=", "/=", "%=", "<=", ">=", "&&", "||",
+	"^=", "|=", "&=", "++", "--", "<<", ">>", "::", "??",
+	NULL
+};
+
+static bool token_matches_definition(const uint8_t* token, const char* definition) {
+	return simple_strcmp((const char*)token, definition);
+}
+
+static void set_lexer_token_start(Sce_Lexer_Source_Position* source_position) {
+	source_position->token_line = source_position->line;
+	source_position->token_column = source_position->column;
+}
 
 void init_lexer_sce_lists(Sce_Lexer_Token_Lists* sce_token_lists, uint32_t size__) {
 	if (size__ < SCE_REQUIRE_DEFAULT_SIZE) size__ = SCE_REQUIRE_DEFAULT_SIZE;
 	sce_token_lists->tokens = smart_malloc(Sce_Lexer_Token, size__);
-	if (!sce_token_lists->tokens) return;
 	sce_token_lists->token_size = size__;
 	sce_token_lists->token_index = 0;
 }
@@ -21,23 +70,22 @@ void delete_lexer_sce_lists(Sce_Lexer_Token_Lists* sce_token_lists) {
 }
 
 static bool is_sce_token_literals(const uint8_t* sce_token) {
-	const uint8_t* sce_literal_tokens[] =
-		SCE_TOKENS_ARRAY("false", "true");
-	const uint8_t** sce_literal_token = sce_literal_tokens;
-	while (*sce_literal_token) if (simple_strcmp(sce_token, *sce_literal_token++)) return true;
+	for (const Sce_Lexer_Token_Definition* definition = sce_lexer_reserved_token_matrix;
+		definition->text;
+		++definition) {
+		if (definition->type == E_Sce_Lexer_Bool_Literal &&
+			token_matches_definition(sce_token, definition->text)) return true;
+	}
 	return false;
 }
 
 bool is_sce_token_keyword(const uint8_t* sce_token) {
-
-	const uint8_t* sce_keyword_tokens[]
-		= {
-		"while", "if", "else", "name", "next", "start", "main", "end", "exit", "once", "repeat",
-		"bool", "char", "int", "float", "str", "vec2", "vec3", "vec4", "quat", "obj", "return",
-		NULL
-	};
-	const uint8_t** sce_keyword_token = sce_keyword_tokens;
-	while (*sce_keyword_token) if (simple_strcmp(sce_token, *sce_keyword_token++)) return true;
+	for (const Sce_Lexer_Token_Definition* definition = sce_lexer_reserved_token_matrix;
+		definition->text;
+		++definition) {
+		if (definition->type == E_Sce_Lexer_Keyword &&
+			token_matches_definition(sce_token, definition->text)) return true;
+	}
 	return false;
 }
 
@@ -45,15 +93,15 @@ bool is_sce_token_keyword(const uint8_t* sce_token) {
 int is_sce_token_value(const uint8_t* sce_token) {
 	bool is_float = false;
 	if (!is_u8byte_digit(*sce_token)) {
-		/*NOT DIGIST*/
+		
 		if (*sce_token == '.') is_float = true;
 		else return 0;
 	}
 
 	while (*sce_token) {
 		if (*sce_token == '.') {
-			/*find to dot in binary.*/
-			/**/
+			
+			
 			if (is_float)return -1;
 			is_float = true;
 		}
@@ -74,7 +122,12 @@ Sce_Lexer_Type get_lexer_token_type(const uint8_t* sce_token) {
 	return E_Sce_Lexer_Iden;
 }
 
-void append_lexer_token_lists(Sce_Lexer_Token_Lists* sce_token_lists, U8_String_Buffers* stack_buffers, Sce_Lexer_Type sce_lexer_type) {
+void append_lexer_token_lists(
+	Sce_Lexer_Token_Lists* sce_token_lists,
+	U8_String_Buffers* stack_buffers,
+	Sce_Lexer_Type sce_lexer_type,
+	const Sce_Lexer_Source_Position* source_position
+) {
 	if (stack_buffers->index__ == 0)return;
 	size_t tmp_size = sce_token_lists->token_size;
 	if (!safety_realloc(&sce_token_lists->tokens, sce_token_lists->token_index, &tmp_size, sizeof(Sce_Lexer_Token))) return;
@@ -83,7 +136,9 @@ void append_lexer_token_lists(Sce_Lexer_Token_Lists* sce_token_lists, U8_String_
 	(*(sce_token_lists->tokens + sce_token_lists->token_index)).sce_token_str.str__ = (uint8_t*)dupalloc(stack_buffers->str__, stack_buffers->size__ * sizeof(uint8_t));
 	(*(sce_token_lists->tokens + sce_token_lists->token_index)).sce_token_str.index__ = stack_buffers->index__;
 	(*(sce_token_lists->tokens + sce_token_lists->token_index)).sce_token_str.size__ = stack_buffers->size__;
-	//printf("%d", sce_token_lists->token_index);
+	(*(sce_token_lists->tokens + sce_token_lists->token_index)).line = source_position->token_line;
+	(*(sce_token_lists->tokens + sce_token_lists->token_index)).column = source_position->token_column;
+	
 	if (sce_lexer_type == E_Sce_Lexer_NULL) sce_lexer_type = get_lexer_token_type(stack_buffers->str__);
 	(*(sce_token_lists->tokens + sce_token_lists->token_index++)).sce_token_type = sce_lexer_type;
 	empty_u8_byte_u8_string_bufferr(stack_buffers);
@@ -92,17 +147,29 @@ Sce_Lexer_Token_Lists start_lexer_sce(const uint8_t* sce_code) {
 	Sce_Lexer_Mode now_mode = E_Sce_Lexer_Normal_Mode;
 	U8_String_Buffers stack_buffers;
 	Sce_Lexer_Token_Lists sce_lexer_token_lists;
+	Sce_Lexer_Source_Position source_position = { 1, 1, 1, 1 };
 	init_u8_string_buffers(&stack_buffers, 20);
 	init_lexer_sce_lists(&sce_lexer_token_lists, 20);
+	if (!sce_lexer_token_lists.tokens) {
+		delete_u8_string_buffers(&stack_buffers);
+		return sce_lexer_token_lists;
+	}
 	bool literal_sub_modes = false;
+	bool previous_was_carriage_return = false;
 	while (*sce_code) {
 		uint8_t byte_ = *sce_code;
-		if (now_mode == E_Sce_Lexer_Normal_Mode) split_normal_sce_token(byte_, &sce_lexer_token_lists, &now_mode, &stack_buffers, &literal_sub_modes);
-		else if (now_mode == E_Sce_Lexer_Operator_Mode) { if (!split_operator_sce_token(byte_, &sce_lexer_token_lists, &now_mode, &stack_buffers))continue; }
-		else if (now_mode == E_Sce_Lexer_Dot_Mode) { if (split_dot_sce_token(byte_, &sce_lexer_token_lists, &now_mode, &stack_buffers)) continue; }
+		if (now_mode == E_Sce_Lexer_Normal_Mode && stack_buffers.index__ == 0)
+			set_lexer_token_start(&source_position);
+		if (now_mode == E_Sce_Lexer_Normal_Mode) split_normal_sce_token(byte_, &sce_lexer_token_lists, &now_mode, &stack_buffers, &literal_sub_modes, &source_position);
+		else if (now_mode == E_Sce_Lexer_Operator_Mode) { if (!split_operator_sce_token(byte_, &sce_lexer_token_lists, &now_mode, &stack_buffers, &source_position))continue; }
+		else if (now_mode == E_Sce_Lexer_Dot_Mode) { if (split_dot_sce_token(byte_, &sce_lexer_token_lists, &now_mode, &stack_buffers, &source_position)) continue; }
+		else if (now_mode == E_Sce_Lexer_Stack_Mode) { split_stack_sce_token(byte_, &sce_lexer_token_lists, &now_mode, &stack_buffers, &source_position); }
 		else if (now_mode == E_Sce_Lexer_Start_String_Mode) { split_start_string_sce_token(byte_, &now_mode, &stack_buffers); }
-		else if (now_mode == E_Sce_Lexer_Next_String_Mode) { if (split_next_string_sce_token(byte_, &sce_lexer_token_lists, &now_mode, &stack_buffers))continue; }
+		else if (now_mode == E_Sce_Lexer_Next_String_Mode) { if (split_next_string_sce_token(byte_, &sce_lexer_token_lists, &now_mode, &stack_buffers, &source_position))continue; }
 		else if (now_mode == E_Sce_Lexer_Doll_String_Mode) split_doll_string_sce_token(byte_, &now_mode, &stack_buffers);
+		else if (now_mode == E_Sce_Lexer_Start_Char_Mode) split_char_sce_token(byte_, &sce_lexer_token_lists, &now_mode, &stack_buffers, &source_position);
+		else if (now_mode == E_Sce_Lexer_Doll_Char_Mode) split_doll_char_sce_token(byte_, &now_mode, &stack_buffers);
+		else if (now_mode == E_Sce_Lexer_Next_Char_Mode) split_next_sce_token(byte_, &sce_lexer_token_lists, &now_mode, &stack_buffers, &source_position);
 		else if (now_mode == E_Sce_Comment_Mode) split_comment_sce_token(byte_, &now_mode);
 		else if (now_mode == E_Sce_Line_Comment_Mode) split_line_comment_sce_token(byte_, &now_mode);
 		else if (now_mode == E_Sce_Multi_Line_Comment_Start_Mode) split_multi_line_comment_sce_token(byte_, &now_mode);
@@ -111,80 +178,160 @@ Sce_Lexer_Token_Lists start_lexer_sce(const uint8_t* sce_code) {
 			tmp_printf_e("Error Log : Lexer Mode %d is Invalid ", now_mode);
 			assert(false);
 		}
+		if (byte_ == '\r') {
+			++source_position.line;
+			source_position.column = 1;
+			previous_was_carriage_return = true;
+		}
+		else if (byte_ == '\n') {
+			if (!previous_was_carriage_return) ++source_position.line;
+			source_position.column = 1;
+			previous_was_carriage_return = false;
+		}
+		else {
+			++source_position.column;
+			previous_was_carriage_return = false;
+		}
 		sce_code++;
 
 	}
-
-	append_lexer_token_lists(&sce_lexer_token_lists, &stack_buffers, E_Sce_Lexer_NULL);
+	if (now_mode == E_Sce_Lexer_Next_String_Mode) {
+		if (!stack_buffers.index__) append_u8_byte_u8_string_buffer(&stack_buffers, '\0');
+		append_lexer_token_lists(&sce_lexer_token_lists, &stack_buffers, E_Sce_Lexer_Str_Literal, &source_position);
+	}
+	else if (now_mode == E_Sce_Lexer_Next_Char_Mode)
+		append_lexer_token_lists(
+			&sce_lexer_token_lists,
+			&stack_buffers,
+			stack_buffers.index__ == 1 ? E_Sce_Lexer_Char_Literal : E_Sce_Lexer_Error_Value_Literal,
+			&source_position
+		);
+	else if (now_mode == E_Sce_Lexer_Start_String_Mode || now_mode == E_Sce_Lexer_Doll_String_Mode)
+		append_lexer_token_lists(&sce_lexer_token_lists, &stack_buffers, E_Sce_Lexer_Error_Value_Literal, &source_position);
+	else
+		append_lexer_token_lists(&sce_lexer_token_lists, &stack_buffers, E_Sce_Lexer_NULL, &source_position);
 
 	delete_u8_string_buffers(&stack_buffers);
 	return sce_lexer_token_lists;
 }
 
-void split_normal_sce_token(const uint8_t sce_byte__, Sce_Lexer_Token_Lists* sce_lexer_token_lists, Sce_Lexer_Mode* now_mode__, U8_String_Buffers* stack_buffers, bool * array_literal_mode) {
+void split_normal_sce_token(const uint8_t sce_byte__, Sce_Lexer_Token_Lists* sce_lexer_token_lists, Sce_Lexer_Mode* now_mode__, U8_String_Buffers* stack_buffers, bool * array_literal_mode, Sce_Lexer_Source_Position* source_position) {
 	if (u8byte_str__(sce_byte__, ";(){}")) {
-		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_NULL);
+		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_NULL, source_position);
+		set_lexer_token_start(source_position);
 		append_u8_byte_u8_string_buffer(stack_buffers, sce_byte__);
-		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_Punchcute);
+		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_Punchcute, source_position);
 	}
-	else if (u8byte_str__(sce_byte__, "=+-*%/&|^~<>")) {
-		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_NULL);
+	else if (u8byte_str__(sce_byte__, "=+-*%/&|^~<>!:?")) {
+		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_NULL, source_position);
+		set_lexer_token_start(source_position);
 		append_u8_byte_u8_string_buffer(stack_buffers, sce_byte__);
 		*now_mode__ = E_Sce_Lexer_Operator_Mode;
 	}
-	else if (u8byte_str__(sce_byte__, ",![]?:")) {
-		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_NULL);
+	else if (u8byte_str__(sce_byte__, ",[]")) {
+		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_NULL, source_position);
+		set_lexer_token_start(source_position);
 		append_u8_byte_u8_string_buffer(stack_buffers, sce_byte__);
-		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_Operator);
+		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_Operator, source_position);
 	}
 	else if (sce_byte__ == '\"') {
-		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_NULL);
+		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_NULL, source_position);
+		set_lexer_token_start(source_position);
 		*now_mode__ = E_Sce_Lexer_Start_String_Mode;
 	}
 	else if (sce_byte__ == '\'') {
-		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_NULL);
+		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_NULL, source_position);
+		set_lexer_token_start(source_position);
 		*now_mode__ = E_Sce_Lexer_Start_Char_Mode;
 	}
-
 	else if (sce_byte__ == '`') {
+		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_NULL, source_position);
+		set_lexer_token_start(source_position);
 		if (*array_literal_mode) {
-			append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_NULL);
 			append_u8_byte_u8_string_buffer(stack_buffers, '}');
-			append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_Punchcute);
+			append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_Punchcute, source_position);
 		}
 		else {
-			append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_NULL);
 			append_u8_byte_u8_string_buffer(stack_buffers, '{');
-			append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_Punchcute);
+			append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_Punchcute, source_position);
 		}
 		*array_literal_mode = !*array_literal_mode;
 	}
-	else if (sce_byte__ == '.') *now_mode__ = E_Sce_Lexer_Dot_Mode;
+	else if (sce_byte__ == '.') {
+		*now_mode__ = E_Sce_Lexer_Dot_Mode;
+	}
 	else if (sce_byte__ == '@') *now_mode__ = E_Sce_Comment_Mode;
-	else if (u8byte_str__(sce_byte__, " \n\r\b	")) append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_NULL);
+	else if (u8byte_str__(sce_byte__, " \n\r\b	")) append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_NULL, source_position);
 	else append_u8_byte_u8_string_buffer(stack_buffers, sce_byte__);
 }
 
-bool split_operator_sce_token(const uint8_t sce_byte__, Sce_Lexer_Token_Lists* sce_lexer_token_lists, Sce_Lexer_Mode* now_mode__, U8_String_Buffers* stack_buffers) {
-	const uint8_t* two_byte_operator_[] = {
-		"==", "!=", "+=", "-=", "*=","/=", "%=", "<=", ">=", "&&", "||",
-		"^=", "~=", "|=", "&=", "++", "--", "<<", ">>", "::", NULL
-	};
-
+bool split_test_operator_sce_token(const uint8_t sce_byte__, Sce_Lexer_Token_Lists* sce_lexer_token_lists, Sce_Lexer_Mode* now_mode__, U8_String_Buffers* stack_buffers, const Sce_Lexer_Source_Position* source_position) {
 	append_u8_byte_u8_string_buffer(stack_buffers, sce_byte__);
-	bool is_two_byte__ = u8strs_str__(two_byte_operator_, stack_buffers->str__);
+	bool is_two_byte__ = false;
+	for (const char* const* operator_text = sce_lexer_two_byte_operator_matrix;
+		*operator_text;
+		++operator_text) {
+		if (token_matches_definition(stack_buffers->str__, *operator_text)) {
+			is_two_byte__ = true;
+			break;
+		}
+	}
 	*now_mode__ = E_Sce_Lexer_Normal_Mode;
 	U8_String_Buffers tmp_str_buffer = move_u8_byte_u8_string_bufferr(stack_buffers, is_two_byte__ ? 2 : 1);
-	//empty_u8_byte_u8_string_bufferr(stack_buffers);
-	append_lexer_token_lists(sce_lexer_token_lists, &tmp_str_buffer, E_Sce_Lexer_Operator);
+	
+	append_lexer_token_lists(sce_lexer_token_lists, &tmp_str_buffer, E_Sce_Lexer_Operator, source_position);
 	delete_u8_string_buffers(&tmp_str_buffer);
 	return is_two_byte__;
 }
-bool split_dot_sce_token(const uint8_t sce_byte__, Sce_Lexer_Token_Lists* sce_lexer_token_lists, Sce_Lexer_Mode* now_mode__, U8_String_Buffers* stack_buffers) {
+bool split_operator_sce_token(const uint8_t sce_byte__, Sce_Lexer_Token_Lists* sce_lexer_token_lists, Sce_Lexer_Mode* now_mode__, U8_String_Buffers* stack_buffers, const Sce_Lexer_Source_Position* source_position) {
+	append_u8_byte_u8_string_buffer(stack_buffers, sce_byte__);
+	/**
+	 * lexerでの段階で<3>を、[3]を型として解析することは配列などと競合する可能性がある
+	 * 他の記号を解析に使う?->parserで解析に戻す
+	 * もしくはvecなどの文字を使うなどがあるにはあるが
+	 * もしくは<>(3, 1,1,1);にする->オーバーロードがしにくい?
+	 * 
+	*/
+	bool is_two_byte__ = false;
+	for (const char* const* operator_text = sce_lexer_two_byte_operator_matrix;
+		*operator_text;
+		++operator_text) {
+		if (token_matches_definition(stack_buffers->str__, *operator_text)) {
+			is_two_byte__ = true;
+			break;
+		}
+	}
+	*now_mode__ = E_Sce_Lexer_Normal_Mode;
+	U8_String_Buffers tmp_str_buffer = move_u8_byte_u8_string_bufferr(stack_buffers, is_two_byte__ ? 2 : 1);
+	
+	append_lexer_token_lists(sce_lexer_token_lists, &tmp_str_buffer, E_Sce_Lexer_Operator, source_position);
+	delete_u8_string_buffers(&tmp_str_buffer);
+	return is_two_byte__;
+}
+bool split_stack_sce_token(const uint8_t sce_byte__, Sce_Lexer_Token_Lists* sce_lexer_token_lists, Sce_Lexer_Mode* now_mode__, U8_String_Buffers* stack_buffers, Sce_Lexer_Source_Position* source_position) {
+	if(sce_byte__ == '.'){
+		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_NULL, source_position);
+		source_position->token_line = source_position->line;
+		source_position->token_column = source_position->column - 1;
+		append_u8_byte_u8_string(stack_buffers, "...");
+		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_Operator, source_position);
+	}
+	else{
+		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_Error_Value_Literal, source_position);		
+	}
+	*now_mode__ = E_Sce_Lexer_Normal_Mode;
+}
+bool split_dot_sce_token(const uint8_t sce_byte__, Sce_Lexer_Token_Lists* sce_lexer_token_lists, Sce_Lexer_Mode* now_mode__, U8_String_Buffers* stack_buffers, Sce_Lexer_Source_Position* source_position) {
 	if (is_u8byte_utf8words(sce_byte__)) {
-		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_NULL);
+		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_NULL, source_position);
+		source_position->token_line = source_position->line;
+		source_position->token_column = source_position->column - 1;
 		append_u8_byte_u8_string_buffer(stack_buffers, '.');
-		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_Operator);
+		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_Operator, source_position);
+	}
+	else if(sce_byte__ == '.'){
+		*now_mode__ = E_Sce_Lexer_Stack_Mode;
+		return false;
 	}
 	else {
 		append_u8_byte_u8_string_buffer(stack_buffers, '.');
@@ -192,20 +339,28 @@ bool split_dot_sce_token(const uint8_t sce_byte__, Sce_Lexer_Token_Lists* sce_le
 	*now_mode__ = E_Sce_Lexer_Normal_Mode;
 	return true;
 }
-void split_char_sce_token(const uint8_t sce_byte__, Sce_Lexer_Mode* now_mode__, U8_String_Buffers* stack_buffers) {
+void split_char_sce_token(const uint8_t sce_byte__, Sce_Lexer_Token_Lists* sce_lexer_token_lists, Sce_Lexer_Mode* now_mode__, U8_String_Buffers* stack_buffers, const Sce_Lexer_Source_Position* source_position) {
 	if (sce_byte__ == '\\') *now_mode__ = E_Sce_Lexer_Doll_Char_Mode;
-	else if (sce_byte__ == '\'') *now_mode__ = E_Sce_Lexer_Normal_Mode;
-	//else if (sce_byte__ == '\n') *now_mode__ = E_Sce_Lexer_Normal_Mode;
+	else if (sce_byte__ == '\'') {
+		append_u8_byte_u8_string_buffer(stack_buffers, '\0');
+		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_Error_Value_Literal, source_position);
+		*now_mode__ = E_Sce_Lexer_Normal_Mode;
+	}
+	
 	else {
 		*now_mode__ = E_Sce_Lexer_Next_Char_Mode;
 		append_u8_byte_u8_string_buffer(stack_buffers, sce_byte__);
 	}
 }
 
-void split_next_sce_token(const uint8_t sce_byte__, Sce_Lexer_Token_Lists* sce_lexer_token_lists, Sce_Lexer_Mode* now_mode__, U8_String_Buffers* stack_buffers) {
+void split_next_sce_token(const uint8_t sce_byte__, Sce_Lexer_Token_Lists* sce_lexer_token_lists, Sce_Lexer_Mode* now_mode__, U8_String_Buffers* stack_buffers, const Sce_Lexer_Source_Position* source_position) {
 	if (sce_byte__ == '\'') {
-		if (stack_buffers->index__ == 0)append_u8_byte_u8_string_buffer(stack_buffers, '\0');
-		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_Str_Literal);
+		append_lexer_token_lists(
+			sce_lexer_token_lists,
+			stack_buffers,
+			stack_buffers->index__ == 1 ? E_Sce_Lexer_Char_Literal : E_Sce_Lexer_Error_Value_Literal,
+			source_position
+		);
 		*now_mode__ = E_Sce_Lexer_Normal_Mode;
 	}
 	else {
@@ -213,10 +368,23 @@ void split_next_sce_token(const uint8_t sce_byte__, Sce_Lexer_Token_Lists* sce_l
 	}
 }
 
+void split_doll_char_sce_token(uint8_t sce_byte__, Sce_Lexer_Mode* now_mode__, U8_String_Buffers* stack_buffers) {
+	if (sce_byte__ == 'n') sce_byte__ = '\n';
+	else if (sce_byte__ == 'b') sce_byte__ = '\b';
+	else if (sce_byte__ == 'r') sce_byte__ = '\r';
+	else if (sce_byte__ == 't') sce_byte__ = '\t';
+	else if (sce_byte__ == 'o') sce_byte__ = EOF;
+	else if (sce_byte__ != '\\' && sce_byte__ != '\'') {
+		append_u8_byte_u8_string_buffer(stack_buffers, '\\');
+	}
+	append_u8_byte_u8_string_buffer(stack_buffers, sce_byte__);
+	*now_mode__ = E_Sce_Lexer_Next_Char_Mode;
+}
+
 void split_start_string_sce_token(const uint8_t sce_byte__, Sce_Lexer_Mode* now_mode__, U8_String_Buffers* stack_buffers) {
 	if (sce_byte__ == '\\') *now_mode__ = E_Sce_Lexer_Doll_String_Mode;
 	else if (sce_byte__ == '\"') *now_mode__ = E_Sce_Lexer_Next_String_Mode;
-	//else if (sce_byte__ == '\n') *now_mode__ = E_Sce_Lexer_Normal_Mode;
+	
 	else append_u8_byte_u8_string_buffer(stack_buffers, sce_byte__);
 }
 
@@ -226,15 +394,16 @@ void split_doll_string_sce_token(uint8_t sce_byte__, Sce_Lexer_Mode* now_mode__,
 	else if (sce_byte__ == 'b') sce_byte__ = '\b';
 	else if (sce_byte__ == 'r') sce_byte__ = '\r';
 	else if (sce_byte__ == 't') sce_byte__ = '\t';
+	else if (sce_byte__ == 'o') sce_byte__ = EOF;
 	else if (sce_byte__ == '"') sce_byte__ = '\"';
 	append_u8_byte_u8_string_buffer(stack_buffers, sce_byte__);
 	*now_mode__ = E_Sce_Lexer_Start_String_Mode;
 }
-bool split_next_string_sce_token(uint8_t sce_byte__, Sce_Lexer_Token_Lists* sce_lexer_token_lists, Sce_Lexer_Mode* now_mode__, U8_String_Buffers* stack_buffers) {
+bool split_next_string_sce_token(uint8_t sce_byte__, Sce_Lexer_Token_Lists* sce_lexer_token_lists, Sce_Lexer_Mode* now_mode__, U8_String_Buffers* stack_buffers, const Sce_Lexer_Source_Position* source_position) {
 	if (sce_byte__ == '\"') *now_mode__ = E_Sce_Lexer_Start_String_Mode;
 	else if (sce_byte__ != '\n') {
-		if (stack_buffers->index__ == 0)append_u8_byte_u8_string_buffer(stack_buffers, '\0');
-		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_Str_Literal);
+		if (stack_buffers->index__ == 0) append_u8_byte_u8_string_buffer(stack_buffers, '\0');
+		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_Str_Literal, source_position);
 		*now_mode__ = E_Sce_Lexer_Normal_Mode;
 		return true;
 	}

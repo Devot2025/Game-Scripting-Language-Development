@@ -19,6 +19,7 @@ bool safety_realloc(void** block, size_t now_index, size_t* now_size, size_t typ
 	*block = virtual_block;
 	return true;
 }
+
 bool clamp_realloc(void** block, size_t clamp_cap, size_t* now_cap, size_t type_size) {
 	void* virtual_block = e_realloc(*block, clamp_cap * type_size);
 	if (!virtual_block)return false;

@@ -1,10 +1,10 @@
 #ifndef SCE_AST_DEBUG_H_
 #define SCE_AST_DEBUG_H_
 #include "sce_parser.h"
-#define SCE_AST_DEBUG_V_BRANCH          "„    "
+#define SCE_AST_DEBUG_V_BRANCH          "|     "
 #define SCE_AST_DEBUG_EMPTY_BRANCH       "    "
-#define SCE_AST_DEBUG_SPLIT_END_BRANCH   "„¤„Ÿ„Ÿ "
-#define SCE_AST_DEBUG_SPLIT_NEXT_BRANCH  "„¥„Ÿ„Ÿ "
+#define SCE_AST_DEBUG_SPLIT_END_BRANCH   "|----- "
+#define SCE_AST_DEBUG_SPLIT_NEXT_BRANCH  "|_____ "
 
 sce_si_strap void print_ast_debug(Sce_Ast_Node* ast, const uint8_t * prefix, bool last_check) {
 	if (!ast)return;
@@ -17,7 +17,10 @@ sce_si_strap void print_ast_debug(Sce_Ast_Node* ast, const uint8_t * prefix, boo
 		is_sce_ast_type(ast, E_Sce_Ast_Var_Decl) ||
 		is_sce_ast_type(ast, E_Sce_Ast_Function_Decl) ||
 		is_sce_ast_type(ast, E_Sce_Ast_Name_Statement_Decl) ||
-		is_sce_ast_type(ast, E_Sce_Ast_Parameter_Args_Decl)
+		is_sce_ast_type(ast, E_Sce_Ast_Parameter_Args_Decl) ||
+		is_sce_ast_type(ast, E_Sce_Ast_Function_Link) ||
+		is_sce_ast_type(ast, E_Sce_Ast_Using_Dynamic_Link) ||
+		is_sce_ast_type(ast, E_Sce_Ast_Using_User_Event) 
 		) {
 
 		printf("(\x1b[31m%s\x1b[0m)", (const uint8_t*)ast->data.buf);
@@ -91,10 +94,7 @@ sce_si_strap void start_print_ast_debug(Sce_Ast_Node* ast) {
 		uint32_t i = 1;
 		for (Sce_Ast_Node* l = ast; l; l = l->left) i++;
 		uint32_t j = 1;
-		/*
-		* 9
-		* 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
-		*/
+		
 
 		for (Sce_Ast_Node* l = ast; l; l = l->left, j++) {
 			print_ast_debug(l->right, "", (j == i - 1));
@@ -117,4 +117,4 @@ sce_si_strap void normal_debug_sce_ast_print(Sce_Ast_Node* ast, uint32_t src_idx
 	putchar('\n');
 	normal_debug_sce_ast_print(ast->right, src_idx + 1);
 }
-#endif // SCE_AST_DEBUG_H_
+#endif 

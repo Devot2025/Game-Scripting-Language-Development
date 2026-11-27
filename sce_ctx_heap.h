@@ -3,7 +3,10 @@
 #include "sce_stack_object.h"
 #include "sce_array_list.h"
 #include "sce_run_vm_helper.h"
-
+#include "sce_system_file.h"
+#include "sce_function_value.h"
+#include "sce_bytes.h"
+#include "sce_vector.h"
 void delete_sce_object_memory(Sce_Label_Context_Heap_Table * memory_, Sce_Context_Heap_Table ** next_);
 Sce_Context_Heap_Table * new_sce_context_heap_table(Sce_Context_Heap_Table * heap_table, size_t size_);
 void is_object_memory(Sce_Virtual_Memory * v_memory);

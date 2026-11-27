@@ -1,11 +1,47 @@
 #ifndef SCE_RUN_VM_H_
 #define SCE_RUN_VM_H_
 #include "sce_class_define.h"
-
-typedef struct Sce_Virtual_Memory Sce_Virutal_Register;
-typedef void sce_built_in_func_api_(uint32_t argc, Sce_Virutal_Register* svrs, struct Sce_Run_VM_Error_Status* dst_);
+#include "sce_ir_helper.h"
+#include "sce_ctx_os_thread_object.h"
+#define SCE_DEBUGGER_
+#include "sce_interanal_runtime_error.h"
+typedef int ctx_error_t;
+typedef struct Sce_Virtual_Memory Sce_Virtual_Register;
+struct Sce_Run_VM_Error_Status;
+typedef struct Sce_Run_VM_Error_Status Sce_Run_VM_Error_Status;
+struct Sce_Context_Heap_Table;
+typedef void sce_built_in_func_api_(uint32_t argc, Sce_Virtual_Register* svrs, struct Sce_Context_Heap_Table * heap_, Sce_Run_VM_Error_Status* dst_);
 typedef sce_built_in_func_api_* sce_built_in_func_api;
+struct Sce_Const_Member_Access;
+typedef struct Sce_Const_Member_Access Sce_Const_Member_Access;
+typedef ctx_error_t sce_built_in_member_api_(struct Sce_Const_Member_Access * src_, Sce_Virtual_Register * svrs, uint32_t status);
+typedef sce_built_in_member_api_* sce_built_in_member_api;
+#define BUILT_IN_MEMBERS_SETTER_STATUS 1
+#define BUILT_IN_MEMBERS_GETTER_STATUS 2
+#define BUILT_IN_MEMBERS_PROCCESS_STATUS 1
+#define BUILT_IN_MEMBERS_PROCCESS_ERROR_STATUS -1
+typedef ctx_error_t external_object_free_api_(struct Sce_External_Objects * buffer_);
+typedef external_object_free_api_* external_object_free_api;
 
+typedef size_t sce_size_t;
+typedef sce_size_t stack_size_t;
+
+typedef struct Sce_Strings{
+	U8_String_Buffers string_object;
+	Sce_Object_Status object_status;
+}Sce_Strings;
+typedef struct Sce_External_Objects{
+	void * buffer_;
+	external_object_free_api free_;
+	Sce_Object_Status object_status;
+}Sce_External_Objects;
+
+typedef struct Sce_Const_Member_Access{
+    void * value_;
+	size_t i_;
+    sce_built_in_member_api mem_func;
+	struct Sce_Const_Member_Access* nxt_;
+}Sce_Const_Member_Access;
 typedef enum Sce_Run_Value_Type {
 	E_Sce_Run_Null_Value,
 	E_Sce_Run_Virtual_Value,
@@ -18,57 +54,120 @@ typedef enum Sce_Run_Value_Type {
 	E_Sce_Run_Obj_Value,
 	E_Sce_Run_Mem_Value,
 	E_Sce_Run_Array_Value,
+	E_Sce_Run_Stack_Value,
+	E_Sce_Run_Vector2_Value,
+	E_Sce_Run_Vector3_Value,
+	E_Sce_Run_Vector4_Value,
+	E_Sce_Run_Quat_Value,
+	E_Sce_Run_Game_Engine_Object_Value,
 	E_Sce_Run_Function_Value,
+	E_Sce_Run_Function_Object_Value,
 	E_Sce_Run_Built_In_Function_Value,
+	E_Sce_Run_File_Obj_Value,
+	E_Sce_Run_Name,
+	E_Sce_Run_Byte_Value,
+	E_Sce_Run_Dynamic_Link_Value,
+	E_Sce_Run_Const_Member_Value,
+	E_Sce_Run_Thread_Value,
+	E_Sce_Run_Class_Define_Value,
+	E_Sce_Run_Const_SSize_Value,
+	E_Sce_Run_External_Objects_Value,
+	E_Sce_Run_None_Value,
 }Sce_Run_Value_Type;
+
 typedef enum Sce_Run_Ext_Value_Type {
 	E_Sce_Run_Ext_Null_Value,
 	E_Sce_Run_Ext_FILE_Value,
 }Sce_Run_Ext_Value_Type;
 static const uint8_t* run_value_type_str[] =
-{ "null", "virtual", "bool", "char", "int", "float", "double", "string", "obj", "mem", "array","func", "bulitin_func" };
-
-//typedef void *(sce_free_func_t)(void*);
-//typedef sce_free_func_t* sce_free_func_ptr_t;
-
-/**
-* class String{
-*	obj String(){
-* 
-*	}
-*	obj upper(){
-*		
-*	}
-* }
-* NAME A{
-* 
-* void func(){
-* 
-* 
-* }
-* 
-* }
-*/
+{ "null", "virtual", "bool", "char", "int", 
+  "float", "double", "string", "obj", "mem",
+   "array","stack", "vec2", "vec3", "vec4", 
+   "quat", "func", "func_obj", "builtin_func",
+    "file", "event", "class", "bytes", "dy_link" ,
+	"const member"
+};
 typedef struct Sce_Ext_Values {
 	void* ptr__;
 	Sce_Run_Ext_Value_Type ext_type;
 }Sce_Ext_Values;
+
+typedef struct Sce_Ctx_Dynamic_Links{
+    struct sce_dl_t *dl_;
+    size_t size_;
+    ctx_error_t status_;
+}Sce_Ctx_Dynamic_Links;
+/*一旦値分けをする今後の仕様によりVALUE*/
+struct Sce_Run_Base_Type_Value{
+	union{
+		void *nnvalue;/**none pointer*/
+		void *nlvalue;/**null->算術エラー*/
+		void* vvalue;/**virtual -> 初期値*/
+		bool bvalue;
+		uint8_t cvalue;
+		int64_t ivalue;
+		float fvalue;
+		double dvalue;
+		/**下に行くほど表現力が強くなるのと全体で演算互換性を保つ*/
+	};
+};
+struct Sce_Run_Container_Type_Value{
+	union{
+		/**コンテナ型*/
+		Sce_Strings* ssvalue;
+		struct Sce_List_Array* lavalue;
+		struct Sce_Stacks_Object* stvalue;
+		struct Sce_Bytes * byvalue;
+		/*特定の算術演算には対応しているコンテナ的な振る舞いをする*/
+	};
+};
+struct Sce_Run_Resource_Type_Value{
+	union{
+		/*リソース型*/
+		struct Sce_Virtual_Memory* mvalue;
+		sce_built_in_func_api blvalue;
+		struct Sce_VM_Overload_Label* lvalue;
+		struct Sce_VM_Symbol_Table * nvalue;
+		struct Sce_File_Objects * fovalue;
+		struct Sce_Function_Objects * ffvalue;
+		Sce_Const_Member_Access * cmvalue;
+		struct sce_dl_t *dlvalue;
+		struct Sce_VM_OS_Thread * thvalue;
+		struct Sce_External_Objects * eovalue;
+		sce_size_t sszvalue;
+		/*算術演算や算術的値を持たない*/
+	};
+};
+struct Sce_Run_Game_Object_Type_Value{
+	union{
+		struct Sce_Vector2_Object *      v2value;
+		struct Sce_Vector3_Object *      v3value;
+		struct Sce_Vector4_Object *      v4value;
+		struct Sce_Quat_Object *         qvalue;
+		struct Sce_Game_Engine_Object * geovalue;
+	};
+	/*ゲームオブジェクト*/
+};
+struct Sce_Run_User_Object_Type_Value{
+	union{
+		Sce_User_Class_Define * ucdvalue;
+		struct Sce_User_Class_Object * objvalue;
+	};
+};
+
 typedef struct Sce_Run_Values {
 	Sce_Run_Value_Type value_type;
 	union {
-		void* vvalue;
-		int64_t ivalue;/*uint64_t*/
-		U8_String_Buffers* ssvalue;
-		struct Sce_List_Array* lavalue;
-
-		Sce_Ext_Values* evalue;
-		uint8_t cvalue;
-		float fvalue;
-		double dvalue;
-		bool bvalue;
-		struct Sce_Virtual_Memory* mvalue;
-		sce_built_in_func_api blvalue;
-		Sce_Binary_Machine_Instructions* lvalue;
+		/*base*/
+		struct Sce_Run_Base_Type_Value bv_;
+		/*container base*/
+		struct Sce_Run_Container_Type_Value cv_;
+		/*resource*/
+		struct Sce_Run_Resource_Type_Value rv_;
+		/*game object*/
+		struct Sce_Run_Game_Object_Type_Value gv_;
+		/*user object*/
+		struct Sce_Run_User_Object_Type_Value ot_;	
 	};
 }Sce_Run_Values;
 
@@ -76,7 +175,6 @@ typedef struct Sce_Run_Values {
 #define IS_CONST_MEMORY true
 #define NOT_IS_CONST_MEMORY false
 typedef struct Sce_Virtual_Memory {
-	bool is_const_value;
 	Sce_Run_Values sce_run_value;
 }Sce_Virtual_Memory;
 
@@ -85,370 +183,112 @@ typedef struct Sce_Run_Objects {
 }Sce_Run_Objects;
 
 
-typedef struct Sce_Virutal_Registers {
-	Sce_Virutal_Register svr[SCE_VIRTUAL_REGISTER_MAX_];
-}Sce_Virutal_Registers;
+typedef struct Sce_Virtual_Registers {
+	Sce_Virtual_Register svr[SCE_VIRTUAL_REGISTER_MAX_];
+}Sce_Virtual_Registers;
 
 typedef struct Sce_Virtual_Stack {
 	struct Sce_Virtual_Stack* next;
 	Sce_Virtual_Memory svm;
 }Sce_Virtual_Stack;
+
+typedef struct Sce_VM_Overload_Label{
+	Sce_Binary_Machine_Instructions* label_address_;
+	size_t count_;
+}Sce_VM_Overload_Label;
 typedef struct Sce_VM_Label_Table {
-	struct Sce_VM_Label_Table* next_;
-	Sce_Binary_Machine_Instructions* lebel_adress_;
+	Sce_VM_Overload_Label *label_;
+	uint32_t size_;
 }Sce_VM_Label_Table;
+
 struct Sce_VM_Object_Table;
-typedef struct Sce_Run_VM_Tables {
-	Sce_VM_Label_Table* label_table_;
-	struct Sce_VM_Object_Table* obj_table_;
-	Sce_VM_Label_Table* init_label_;
-}Sce_Run_VM_Tables;
+typedef struct Sce_Label_Context_Heap_Table{
+	void * heap_memory_;
+	Sce_Run_Value_Type value_type;
+}Sce_Label_Context_Heap_Table;
+
 typedef struct Sce_VM_Label_Table_Context {
-	//Sce_Run_VM_Tables symbol_table;
-	/*next label*/
+	
 	uint32_t stack_point;
-	struct Sce_VM_Object_Table* obj_table_;
+	uint32_t stack_point_;
 	struct Sce_VM_Label_Table_Context* next_;
-	Sce_Binary_Machine_Instructions* lebel_adress_;
+	Sce_Binary_Machine_Instructions* label_address_;
+	const uint8_t * name_;
 }Sce_VM_Label_Table_Context;
 typedef struct Sce_VM_Object_Table {
 	struct Sce_VM_Object_Table* next_;
 	uint8_t* obj_name_;
 	Sce_Virtual_Memory svm;
 }Sce_VM_Object_Table;
-
+typedef struct Sce_Override_Operator_Label_Table{
+	uint32_t ope_;
+	Sce_Binary_Machine_Instructions* label_address_;
+	struct Sce_Override_Operator_Label_Table * next_;
+}Sce_Override_Operator_Label_Table;
 typedef struct Sce_Virtual_Stacks {
 	Sce_Virtual_Memory* stack_mem_;
 	uint32_t stack_size_;
 	uint32_t stack_point_;
 }Sce_Virtual_Stacks;
-/**
- * Use all registers.
- *
- * Registers:
- * - 127, 128: reserved for return values.
- * - 129, 130, 131: used as general-purpose local registers.
- *
- * Register mapping:
- * 129 - 129 = 0
- * 130 - 129 = 1
- * 131 - 129 = 2
- *
- * A stack is used here.
- *
- * If the current stack base is 129, then registers
- * 129, 130, and 131 can be saved there.
- *
- * When calling a function:
- * The stack base always starts at register 129 because of
- * the bytecode design.
- *
- * Therefore, when entering a function, the function must
- * determine its own stack frame position.
- *
- * Example:
- * If registers 129 and 130 are used,
- * the stack currently contains:
- *
- *     129, 130, 131
- *
- * Move the current frame position to 131, then:
- *
- *     129 -> local 0
- *     130 -> local 1
- *
- * The stack layout becomes:
- *
- *     129, 130, 131, 132, 133
- *
- * ----------------------------------------------------------
- * START
- *
- * SP = 0
- * FC = 0 + 3
- *
- * 129 - 129 = 0 + 0
- * 130 - 129 = 1 + 0
- * 131 - 129 = 2 + 0
- *
- * call 0x0003
- *
- * SP = 3
- * FC = 3 + 4
- *
- * 129 - 129 = 0 + 3
- * 130 - 129 = 1 + 3
- * 131 - 129 = 2 + 3
- * 132 - 129 = 3 + 3
- *
- * call 0x0004
- *
- * SP = 7
- * FC = 7 + 5
- *
- * FC = 12 - 5 = 7
- * SP = 3
- *
- * FC = 7 - 4
- * SP = 3 - 3
- *
- * ----------------------------------------------------------
- *
- * call 0x0003
- *
- * call start
- *
- * SP = 0
- * SP += 3;
- *
- * 129 - 129 = 0 -> SP_MEM[SP - 1 + 0]
- * 130 - 129 = 1 -> SP_MEM[SP - 1 + 1]
- * 131 - 129 = 2 -> SP_MEM[SP - 1 + 2]
- *
- * call test
- *
- * SP += 5
- *
- * call test1
- *
- * SP += 7
- *
- * 129 - 129 = 0 -> SP_MEM[SP - 1 + 0]
- *
- * SP -= 7
- * ret
- *
- * SP -= 5
- * ret
- *
- * SP -= 3
- *
- * ----------------------------------------------------------
- *
- * call start
- *
- * SP = 0
- * FC = 129
- *
- * SP += 3
- *
- * FC:
- *   129 -> +3 -> 132 -> +5 -> 137
- *       -> -5 -> 132 -> -3 -> 129
- *
- * SP:
- *   0 -> +3 -> 3 -> +5 -> 8
- *     -> -5 -> 3 -> -3 -> 0
- *
- * Register mapping:
- *
- * 129 - 129 = 0 => 129 - 129 + 0
- * 130 - 129 = 1 => 129 - 129 + 1
- * 131 - 129 = 2 => 129 - 129 + 2
- *
- * Nested frame:
- *
- * 129 - 129 = 0 => 132 - 129 + 0
- *
- * FC:
- *   3 -> +3 -> 6 -> +5 -> 11
- *     -> -5 -> 6 -> -3 -> 3
- *
- * SP:
- *   0 -> +3 -> 3 -> +5 -> 8
- *     -> -5 -> 3 -> -3 -> 0
- *
- * SP 0
- * FC 3
- * 
- * labe:
- * SP=3
- * FC+=5=8
- * 
- * 
- * FC-=5
- * SP = 3
- * 
- * ----------------------------------------------------------
- *
- * start
- *
- * SP = 0
- * FC += 3
- *
- * test
- *
- * SP = FC
- * FC += 3
- *
- * test1
- *
- * SP = FC
- * FC += 5
- *
- * SP -= 5
- * FC -= 5
- *
- * ret
- *
- * ----------------------------------------------------------
- *
- * Register access:
- *
- * 129 - 129 = 0
- * 130 - 129 = 1
- * 131 - 129 = 2
- *
- * Local variable access:
- *
- * SP_MEM[FC - 129 + 0]
- * SP_MEM[FC - 129 + 1]
- * SP_MEM[FC - 129 + 2]
- *
- * call test1
- *
- * FC = SP + 3
- * SP += 5
- * sp += 3
-sp[2 - 0] = 0;
-sp[2 - 1] = 1;
-sp[2 - 2] = 2;
-sp+=4
-sp[6 - 0] = 1;
-sp[6 - 1] = 2;
-sp[6 - 2] = 3;
-sp[6 - 3] = 4;
-sp -= 4
-ret
-sp-=3
-
-
-add sp, 3
-
-100, 101, 102
-
-0    , 1    ,  2
-
-2 - (2 - 2) = 0
-
-2 - (2 - 1) = 1
-
-2 - (2 - 2) = 2
-1010�� 1010, 0 1010, 1 1010, 2 1010, 3 1010, 4 1010, 5
-1010-5=1005 1010-0=1010
- */
 typedef struct Sce_VM_Symbol_Table {
-	Sce_VM_Label_Table_Context global_filed;
-	Sce_VM_Label_Table* label_table_;
-	Sce_VM_Label_Table_Context* label_context;
+	Sce_VM_Label_Table label_table_;
+	Sce_Binary_Machine_Instructions* init_label_;
+	struct Sce_VM_Object_Table* obj_table_;
+	Sce_Override_Operator_Label_Table * ope_label_table_;
 	Sce_Built_In_Label_Table built_in_table;
+	Sce_Binary_Machine_Instructions* u_label_address_;
 	uint8_t* module_name_;
 	uint32_t module_counter_;
 	uint32_t module_counter_range_;
-	Sce_Virtual_Stacks sce_stack_;
 	struct Sce_VM_Symbol_Table* next_;
 }Sce_VM_Symbol_Table;
 
 typedef struct Sce_Run_VM_Error_Status {
 	uint8_t* error_str;
-	uint8_t* error_func;
 	uint8_t error_vm_fallback_code;
+	Sce_Internal_Debugger i_dbg;
 }Sce_Run_VM_Error_Status;
-typedef int ctx_error_t;
+typedef struct Sce_Context_Heap_Table{
+	Sce_Label_Context_Heap_Table * heap_;
+	size_t size_;
+}Sce_Context_Heap_Table;
+typedef struct Sce_Context_Heap{
+	Sce_Context_Heap_Table * h_table_;
+	size_t size_;
+	size_t heap_sum_heap_;
+}Sce_Context_Heap;
 typedef struct Sce_Run_VM_Context {
-	//Sce_Run_VM_Tables root_symbols;
-	Sce_VM_Symbol_Table root_symbol;
-	Sce_Virutal_Registers svrs_;
-
+	Sce_Virtual_Registers svrs_;
 	Sce_VM_Symbol_Table* vm_symbol_;
-
 	Sce_VM_Symbol_Table* now_vm_symbol_;
-
-	Sce_Binary_Machine_Instructions* inst_;
 	Sce_Run_VM_Error_Status vm_error_status;
+	Sce_Virtual_Stacks sce_stack_;
+	Sce_Context_Heap c_heap;
+	Sce_VM_Label_Table_Context* label_context_;
+	Sce_Ctx_Dynamic_Links ctx_dy_link;
+	Sce_Const_Member_Access * cmn_;
+	struct Sce_VM_Context * vm_ctx_;
 }Sce_Run_VM_Context;
-void delete_sce_run_extends_object(Sce_Ext_Values* ext_value);
-void delete_sce_run_virtual_memory(Sce_Virtual_Memory* mem);
+typedef struct Sce_VM_Context{
+	Sce_Run_VM_Context ctx_;
+	Sce_VM_Symbol_Table root_symbol_;
+	Sce_VM_Context_Thread thread_;
+	Sce_Binary_Section bytecode_;
+	Sce_Binary_Machine_Instructions* inst_;
+}Sce_VM_Context;
 
-sce_si_strap Sce_Virutal_Register* get_svr(Sce_Run_VM_Context* sce_vm_context, uint32_t idx) {
+void delete_sce_run_extends_object(Sce_Ext_Values* ext_value);
+static inline void delete_sce_run_virtual_memory(Sce_Virtual_Memory* mem) { s_free(mem);}
+static inline void delete_sce_run_labels(Sce_VM_Label_Table* lb) { s_free(lb->label_);}
+
+sce_si_strap Sce_Virtual_Register* get_svr(Sce_Run_VM_Context* sce_vm_context, uint32_t idx) {
 	if (idx >= SCE_VIRTUAL_REGISTER_MAX_) {
-		/**
-		* 129 - 129 = 0 + 3
-		* 130 - 129 = 1 + 3
-		*
-		*/
-		idx = (idx - SCE_VIRTUAL_REGISTER_MAX_) + sce_vm_context->now_vm_symbol_->sce_stack_.stack_point_;
+		idx = (idx - SCE_VIRTUAL_REGISTER_MAX_) + sce_vm_context->sce_stack_.stack_point_;
 		return
-			sce_vm_context->now_vm_symbol_->sce_stack_.stack_mem_ + idx;
+			sce_vm_context->sce_stack_.stack_mem_ + idx;
 	}
+	if(!idx) return NULL;
 	return &sce_vm_context->svrs_.svr[idx];
 }
 
-#endif // !SCE_RUN_VM_H_
-/**
-* 1. Reverse Offset Method
-
-The Reverse Offset Method allocates a stack frame by increasing the stack pointer. Since the stack pointer points to the end of the allocated frame, local variables are accessed using a reverse index.
-
-Formula:
-
-index = (frame_size - 1) - local_index
-address = sp[index]
-
-Example (frame_size = 3):
-
-local0 �� sp[(2 - 0)] = sp[2]
-local1 �� sp[(2 - 1)] = sp[1]
-local2 �� sp[(2 - 2)] = sp[0]
-
-The first declared local variable has the highest index, while the last declared local variable has index 0. This method requires neither a frame pointer nor a saved stack pointer.
-
-2. SP Minus Method
-
-The SP Minus Method allocates a stack frame by increasing the stack pointer. The beginning of the current stack frame is calculated by subtracting the frame size from the current stack pointer, and local variables are accessed relative to this base.
-
-Formula:
-
-base = stack_memory + stack_pointer - frame_size
-address = base + local_index
-
-Equivalent formula:
-
-address = stack_memory + stack_pointer - frame_size + local_index
-
-Example (frame_size = 3):
-
-local0 �� stack_memory + stack_pointer - 3
-local1 �� stack_memory + stack_pointer - 2
-local2 �� stack_memory + stack_pointer - 1
-
-For local_index = 1:
-
-address = stack_memory + stack_pointer - 3 + 1
-        = stack_memory + stack_pointer - 2
-
-This method keeps the local variables in their natural order and also requires neither a frame pointer nor a saved stack pointer.
-
-3. Frame Save Method
-
-The Frame Save Method saves the current frame state before entering a new function. Typically, the stack pointer (sp) and frame counter (fc) are stored, a new frame is allocated, and local variables are accessed relative to the saved frame counter. When the function returns, the previous frame state is restored.
-
-Example:
-
-push(sp)
-push(fc)
-
-fc = sp
-sp += frame_size
-
-local0 �� sp[fc + 0]
-local1 �� sp[fc + 1]
-local2 �� sp[fc + 2]
-
-sp = fc
-
-pop(fc)
-pop(sp)
-
-This method naturally supports recursion and nested function calls because each invocation has its own saved frame state. However, it requires additional storage and save/restore operations for every function call.
-*/
+#endif 

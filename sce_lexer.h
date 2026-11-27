@@ -4,6 +4,7 @@
 typedef enum Sce_Lexer_Mode {
 	E_Sce_Lexer_Normal_Mode,
 	E_Sce_Lexer_Operator_Mode,
+	E_Sce_Lexer_Operator_Test_Mode,
 	E_Sce_Lexer_Dot_Mode,
 	E_Sce_Lexer_Stack_Mode,
 	E_Sce_Lexer_Start_Char_Mode,

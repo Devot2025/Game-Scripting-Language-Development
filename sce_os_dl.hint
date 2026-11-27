@@ -1,0 +1,9 @@
+#ifndef SCE_OS_DL_HINT_
+#define SCE_OS_DL_HINT_
+#if defined(_WIN32) || defined(_WIN64) 
+#define sce_dl_strap __declspec(dllexport)
+#else
+#define sce_dl_strap
+
+#endif
+#endif

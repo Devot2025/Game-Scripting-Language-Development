@@ -43,7 +43,7 @@ void* sc_minimum_alloc____(size_t size) {
 	uint8_t* e = &now[size - 1];
 
 	memcpy(now, &e, sizeof(void*));
-	//printf("%p %p\n", now, now + sizeof(void*));
+	
 
 	sc_mem_heap.sc_l_buffers_pos = &now[size];
 	sc_mem_heap.sc_l_buffers_alloc_num++;
@@ -51,9 +51,9 @@ void* sc_minimum_alloc____(size_t size) {
 }
 
 void* sc_maps_alloc____(size_t size) {
-	//void * buf = sc_minimum_alloc____(size);
-	//if (buf) return buf;
-	//if (!size) return NULL;
+	
+	
+	
 
 	size_t a = 0;
 	uint8_t* first = NULL;
@@ -96,10 +96,8 @@ void* sc_maps_alloc____(size_t size) {
 	}
 	for (size_t i = 0; i < SC_MEMORY_SIZE_; ++i) {
 		uint8_t byte_ = sc_mem_heap.sc_g_buffers_maps[i];
-		//first = NULL;
-		/*
-		* 0000 0000
-		*/
+		
+		
 
 		for (size_t j = 0; j < CHAR_BIT; ++j) {
 			if (a == size) break;
@@ -109,8 +107,8 @@ void* sc_maps_alloc____(size_t size) {
 					sc_mem_heap.sc_g_buffers_cache_pos = first;
 				}
 				a = 0;
-				//li = i;
-				//lj = j;
+				
+				
 				size_t ii = i;
 				size_t jj = j + 1;
 				if (jj >= CHAR_BIT) {
@@ -133,9 +131,7 @@ void* sc_maps_alloc____(size_t size) {
 	if (!first) return NULL;
 
 	uint8_t* block = &first[size - 1];
-	/*
-	* [end adress] [alloc]
-	*/
+	
 	size_t b = 0;
 	for (size_t i = li; i < SC_MEMORY_SIZE_; ++i) {
 		for (size_t j = lj; j < CHAR_BIT; ++j) {
@@ -173,10 +169,7 @@ void* sc_free____(void* block) {
 			size_t idx = 0;
 			for (uint8_t* s = first_pos; s != end_pos; ++s) *s = 0;
 			*end_pos = 0;
-			/*
-			* 0110 1010
-			*
-			*/
+			
 			for (size_t i = ii; i < SC_MEMORY_SIZE_; ++i) {
 				for (size_t j = jj; j < CHAR_BIT; ++j) {
 					if (e == idx) break;

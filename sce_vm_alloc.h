@@ -2,6 +2,7 @@
 #define SCE_VM_ALLOC_H_
 struct Sce_Virtual_Alloc_Map;
 typedef struct Sce_Virtual_Alloc_Map Sce_Virtual_Alloc_Map;
+
 #define SVA_ALLOC_MAP_SIZE 100
 
 typedef unsigned char map_t;

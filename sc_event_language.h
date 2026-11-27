@@ -5,4 +5,4 @@
 typedef struct SCE_LEXER {
 
 }SCE_LEXER;
-#endif // !SCE_LANGUAGE_LEXER_H_
+#endif 
