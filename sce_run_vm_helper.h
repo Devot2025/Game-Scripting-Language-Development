@@ -6,8 +6,12 @@
 #define access_run_vm_ctx_to_bytecode(run_vm_ctx___) (run_vm_ctx___).vm_ctx_->bytecode_
 #define acs_ctx_to_root(run_vm_ctx___) (run_vm_ctx___).vm_ctx_->root_symbol_
 #define acs_ctx_to_thread(run_vm_ctx___) (run_vm_ctx___).vm_ctx_->thread_
+#define acs_ctx_to_ctx_status(run_vm_ctx___) (run_vm_ctx___).ctx_status
 
 #define access_vm_ctx_svr(vm_ctx, svr_idx) (vm_ctx).svrs_.svr[svr_idx]
+#define access_vm_ctx_svrr(vm_ctx) (vm_ctx).svrs_.svr[SCE_VIRTUAL_REGISTER_RETURN]
+#define access_vm_ctx_for_throw(throw_define___,vm_ctx___, ...) throw_define___((vm_ctx___).ctx_status, (vm_ctx___).ctx_status.vm_error_status.throw_reg_, (vm_ctx___).c_heap.h_table_ + (vm_ctx___).c_heap.size_ - 1, ##__VA_ARGS__)
+
 #define eqaul_now_ctx_global(ctx_) &(ctx_).now_vm_symbol_->global_field == (ctx_).now_vm_symbol_->label_context
 #define access_vm_ctx_label_heap_(ctx_) (*(((ctx_).c_heap.h_table_ + (ctx_).c_heap.size_ - 1))).heap_
 #define access_vm_ctx_label_heaps_(ctx_) (*(((ctx_).c_heap.h_table_ + (ctx_).c_heap.size_ - 1)))
@@ -24,6 +28,10 @@
 #define access_svr_ssvalue(svr) (access_svr_value(svr).cv_.ssvalue->string_object)
 #define access_svr_sssvalue(svr) (access_svr_value(svr).cv_.ssvalue)
 #define access_svr_byvalue(svr) (access_svr_value(svr).cv_.byvalue)
+#define access_svr_sbovalue(svr) (access_svr_value(svr).sv_.sbovalue)
+#define access_svr_vevalue(svr) (access_svr_value(svr).sv_.vevalue)
+#define access_svr_ceovalue(svr) (access_svr_value(svr).sv_.ceovalue)
+#define access_svr_feovalue(svr) (access_svr_value(svr).sv_.feovalue)
 #define access_svr_v3value(svr) (access_svr_value(svr).gv_.v3value)
 #define access_svr_stvalue(svr) (access_svr_value(svr).cv_.stvalue)
 #define access_svr_lavalue(svr) (access_svr_value(svr).cv_.lavalue)

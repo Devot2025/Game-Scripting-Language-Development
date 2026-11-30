@@ -12,6 +12,8 @@ static inline sce_built_in_basic_define(len){
 	if (sce_len_argc_num != argc) {
 		ctx_function_argc_failed(
 			*dst_,
+			dst_->vm_error_status.throw_reg_,
+			heap_,
 			"len",
 			argc,
 			sce_len_argc_num
@@ -57,6 +59,8 @@ static inline sce_built_in_basic_define(spilt){
 	if (sce_spilt_argc_num != argc) {
 		ctx_function_argc_failed(
 			*dst_,
+			dst_->vm_error_status.throw_reg_,
+			heap_,
 			"spilt",
 			argc,
 			sce_spilt_argc_num
@@ -87,22 +91,29 @@ static inline sce_built_in_basic_define(spilt){
 	TYPE_FALSE_LABEL:
 	ctx_argc_type_failed(
 		*dst_,
+		dst_->vm_error_status.throw_reg_,
+		heap_,
 		(uint32_t)2,
 		run_value_type_str[E_Sce_Run_Int_Value],
 		run_value_type_str[svr2->sce_run_value.value_type]
 	);
 	return;
 	RANGE_FALSE_LABEL:
-	ctx_index_range_failed(*dst_, run_value_type_str[E_Sce_Run_Array_Value], access_svr_ivalue(*svr2));
+	ctx_index_range_failed(*dst_, 
+	dst_->vm_error_status.throw_reg_,
+		heap_,run_value_type_str[E_Sce_Run_Array_Value], access_svr_ivalue(*svr2));
 	return;
 	ALLOC_FALSE_LABEL:
-	ctx_memory_allocation_failed(*dst_);
+	ctx_memory_allocation_failed(*dst_, dst_->vm_error_status.throw_reg_,
+		heap_);
 }
 #define to_serious_argc 1
 sce_si_strap sce_built_in_basic_define(to_int) {
 	if (to_serious_argc != argc) {
 		ctx_function_argc_failed(
 			*dst_,
+			dst_->vm_error_status.throw_reg_,
+			heap_,
 			"to_int",
 			argc,
 			to_serious_argc
@@ -114,6 +125,8 @@ sce_si_strap sce_built_in_basic_define(to_int) {
 	if (!(is_svr_type(svr1, E_Sce_Run_String_Value))) {
 		ctx_class_module_support_failed(
 			*dst_,
+			dst_->vm_error_status.throw_reg_,
+			heap_,
 			"to_int",
 			run_value_type_str[svr1->sce_run_value.value_type]
 		);
@@ -127,6 +140,8 @@ sce_si_strap sce_built_in_basic_define(to_float) {
 	if (to_serious_argc != argc) {
 		ctx_function_argc_failed(
 			*dst_,
+			dst_->vm_error_status.throw_reg_,
+			heap_,
 			"to_float",
 			argc,
 			to_serious_argc
@@ -138,6 +153,8 @@ sce_si_strap sce_built_in_basic_define(to_float) {
 	if (!(is_svr_type(svr1, E_Sce_Run_String_Value))) {
 		ctx_class_module_support_failed(
 			*dst_,
+			dst_->vm_error_status.throw_reg_,
+			heap_,
 			"to_float",
 			run_value_type_str[svr1->sce_run_value.value_type]
 		);
@@ -158,6 +175,8 @@ sce_si_strap sce_built_in_basic_define(to_double) {
 	if (to_serious_argc != argc) {
 		ctx_function_argc_failed(
 			*dst_,
+			dst_->vm_error_status.throw_reg_,
+			heap_,
 			"to_double",
 			argc,
 			to_serious_argc
@@ -169,6 +188,8 @@ sce_si_strap sce_built_in_basic_define(to_double) {
 	if (!(is_svr_type(svr1, E_Sce_Run_String_Value))) {
 		ctx_class_module_support_failed(
 			*dst_,
+			dst_->vm_error_status.throw_reg_,
+			heap_,
 			"to_double",
 			run_value_type_str[svr1->sce_run_value.value_type]
 		);
@@ -184,6 +205,8 @@ sce_si_strap sce_built_in_basic_define(to_bool) {
 	if (to_serious_argc != argc) {
 		ctx_function_argc_failed(
 			*dst_,
+			dst_->vm_error_status.throw_reg_,
+			heap_,
 			"to_bool",
 			argc,
 			to_serious_argc
@@ -195,6 +218,8 @@ sce_si_strap sce_built_in_basic_define(to_bool) {
 	if (!(is_svr_type(svr1, E_Sce_Run_String_Value))) {
 		ctx_class_module_support_failed(
 			*dst_,
+			dst_->vm_error_status.throw_reg_,
+			heap_,
 			"to_bool",
 			run_value_type_str[svr1->sce_run_value.value_type]
 		);
@@ -215,6 +240,8 @@ sce_si_strap sce_built_in_basic_define(upper) {
 	if (sce_len_argc_num != argc) {
 		ctx_function_argc_failed(
 			*dst_,
+			dst_->vm_error_status.throw_reg_,
+			heap_,
 			"upper",
 			argc,
 			sce_len_argc_num
@@ -226,6 +253,8 @@ sce_si_strap sce_built_in_basic_define(upper) {
 	if (!(is_svr_type(svr1, E_Sce_Run_String_Value))) {
 		ctx_class_module_support_failed(
 			*dst_,
+			dst_->vm_error_status.throw_reg_,
+			heap_,
 			"upper",
 			run_value_type_str[svr1->sce_run_value.value_type]
 		);
@@ -242,6 +271,8 @@ sce_si_strap sce_built_in_basic_define(lower) {
 	if (sce_len_argc_num != argc) {
 		ctx_function_argc_failed(
 			*dst_,
+			dst_->vm_error_status.throw_reg_,
+			heap_,
 			"lower",
 			argc,
 			sce_len_argc_num
@@ -253,6 +284,8 @@ sce_si_strap sce_built_in_basic_define(lower) {
 		if (!(is_svr_type(svr1, E_Sce_Run_String_Value))) {
 		ctx_class_module_support_failed(
 			*dst_,
+			dst_->vm_error_status.throw_reg_,
+			heap_,
 			"lower",
 			run_value_type_str[svr1->sce_run_value.value_type]
 		);

@@ -6,18 +6,9 @@
 #define S_HIGH 3
 #define S_CRITICAL 4
 #ifdef SCE_DEBUGGER_
-static uint8_t fatal_error_buffer[100];
-typedef struct Sce_Error_Status_Basic{
-    char * error_handling_buffer_;
-    unsigned char is_free_; 
-}Sce_Error_Status_Basic;
 
-typedef struct Sce_Error_Fatal{
-    Sce_Error_Status_Basic esb_;
-}Sce_Error_Fatal;
-typedef struct Sce_Errors{
-    long error_level_;
-}Sce_Errors;
+#include "sce_run_vm.h"
+static uint8_t fatal_error_buffer[100];
 typedef struct Sce_Internal_Debugger{
     size_t db_lines__;
     long db_code__;
@@ -56,4 +47,66 @@ static int dp_puts_ln(Sce_Internal_Debugger * edp, long out_base){
 typedef void* Sce_Internal_Debugger;
 static int dp_puts_ln(Sce_Internal_Debugger * edp, long out_base){}
 #endif //SCE_DEBUGGER_
+
+typedef struct Sce_Status_Base_Objects{
+    uint8_t * status_str_;
+    struct Sce_Stack_Trace * st_;
+    Sce_Object_Status object_status;
+}Sce_Status_Base_Objects;
+typedef Sce_Status_Base_Objects Sce_Error_Objects;
+typedef Sce_Status_Base_Objects Sce_Exception_Object;
+typedef Sce_Exception_Object Sce_Zero_Division_Exception;
+typedef Sce_Exception_Object Sce_Null_Value_Exception;
+typedef Sce_Exception_Object Sce_Type_Value_Exception;
+typedef Sce_Exception_Object Sce_Undefined_Function_Exception;
+typedef Sce_Exception_Object Sce_Undefined_Var_Exception;
+typedef Sce_Exception_Object Sce_Undefined_Name_Exception;
+typedef Sce_Exception_Object Sce_Value_Exception;
+typedef Sce_Exception_Object Sce_Argument_Exception;
+typedef Sce_Exception_Object Sce_Index_Exception;
+typedef Sce_Exception_Object Sce_Definition_Exception;
+typedef Sce_Exception_Object Sce_Runtime_Exception;
+typedef Sce_Exception_Object Sce_IO_Exception;
+typedef Sce_Exception_Object Sce_Invalid_System_Call_Argc_Exception;
+typedef Sce_Exception_Object Sce_Invalid_Call_Argc_Exception;
+typedef struct Sce_VM_Error_Objects{
+    Sce_Error_Objects error_object;
+    Sce_Internal_Debugger deb_;
+}Sce_VM_Error_Objects;
+typedef struct Sce_Critical_Error_Objects{
+    Sce_Error_Objects error_object;
+    Sce_Internal_Debugger deb_;
+}Sce_Critical_Error_Objects;
+typedef struct Sce_Fatal_Error_Objects{
+    Sce_Error_Objects error_object;
+    Sce_Internal_Debugger deb_;
+    uint8_t break_catch;
+}Sce_Fatal_Error_Objects;
+typedef Sce_VM_Error_Objects Sce_Invalid_Register_Error;
+typedef Sce_Fatal_Error_Objects Sce_Memory_Error;
+static uint8_t sce_fatal_buffer[100]={0};
+static Sce_Fatal_Error_Objects sce_fatal_object = {0};
+
+#define is_sce_error_str_free(sbo___) (&sce_fatal_buffer[0] != sbo___.status_str_)
+
+/**
+ * 
+*/
+/**
+ * >> TEST()
+ * >> TESTT()
+ * >> TEST1()
+ * >> TEST2()
+ * >> TEST3()
+ * >> TEST4()
+ * >> TEST5()
+ * >> TEST6()
+ * >> TEST7()
+ * 
+*/
+typedef struct Sce_Stack_Trace{
+    const uint8_t * stack_;
+    struct Sce_Stack_Trace* next_;
+}Sce_Stack_Trace;
+
 #endif //SCE_INTERNAL_RUNTIME_ERROR_H_

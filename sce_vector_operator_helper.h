@@ -4,8 +4,6 @@
 static inline bool new_vector3_label_ctx_heap_memory_table(Sce_Virtual_Memory * mem1, Sce_Vector3 * sce_v, Sce_Label_Context_Heap_Table ** heap_, size_t *size_){
     Sce_Vector3_Object* new_ = new_sce_vector3_object(sce_v);//smart_malloc(Sce_Vector3_Object, 1);
     if (!new_) return false;
-    //setting_object_gc_status(new_->object_status);
-    //new_->vec3 = *sce_v;
     if(!set_new_heap_memory_table(heap_, size_, new_, E_Sce_Run_Vector3_Value)){
     	sce_speed_free(new_);
     	return false;
@@ -14,7 +12,7 @@ static inline bool new_vector3_label_ctx_heap_memory_table(Sce_Virtual_Memory * 
     return true;
 }
 
-static inline Sce_Vector3 convert_sce_vec3(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory * mem) {
+static inline Sce_Vector3 convert_sce_vec3(Sce_VM_Context_Status* error_status, Sce_Virtual_Memory * mem, Sce_Context_Heap_Table * heap_) {
     Sce_Vector3 vec3;
     switch (mem->sce_run_value.value_type) {
     case E_Sce_Run_Bool_Value:
@@ -39,82 +37,88 @@ static inline Sce_Vector3 convert_sce_vec3(Sce_Run_VM_Error_Status* error_status
     default:
     	ctx_added_together_failed(
     		*error_status,
+			error_status->vm_error_status.throw_reg_,
+			heap_,
     		run_value_type_str[mem->sce_run_value.value_type]
     	);
     }
     return vec3;
 }
 
-static inline Sce_Vector3 sub_svr_operator_vector3(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2) {
+static inline Sce_Vector3 sub_svr_operator_vector3(Sce_VM_Context_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2, Sce_Context_Heap_Table * heap_) {
     if(is_svr_value_type(*mem1, E_Sce_Run_Virtual_Value)) return access_svr_v3value(*mem2)->vec3;
-    Sce_Vector3 vec1 = convert_sce_vec3(error_status, mem1);/**value*/
-    if(error_status->error_str) return (Sce_Vector3){0};
+    Sce_Vector3 vec1 = convert_sce_vec3(error_status, mem1, heap_);/**value*/
+    if(error_status->vm_error_status.unwind_ != 0) return (Sce_Vector3){0};
+
     if(is_svr_value_type(*mem2, E_Sce_Run_Virtual_Value)) return access_svr_v3value(*mem1)->vec3;
-    Sce_Vector3 vec2 = convert_sce_vec3(error_status, mem2);/***vec3*/
-    if(error_status->error_str) return (Sce_Vector3){0};
+    Sce_Vector3 vec2 = convert_sce_vec3(error_status, mem2, heap_);/***vec3*/
+    if(error_status->vm_error_status.unwind_ != 0) return (Sce_Vector3){0};
+
     sub_vector3_vector3_basic(vec1, vec2);
     return vec1;
 }
 
-static inline void sub_svr_left_vector3(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2) {
-    Sce_Vector3 l_ = sub_svr_operator_vector3(error_status, mem1, mem2);
+static inline void sub_svr_left_vector3(Sce_VM_Context_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2, Sce_Context_Heap_Table * heap_) {
+    Sce_Vector3 l_ = sub_svr_operator_vector3(error_status, mem1, mem2, heap_);
     access_svr_v3value(*mem1)->vec3 = l_;
 }
-static inline void sub_svr_right_vector3(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2, Sce_Label_Context_Heap_Table ** heap_, size_t *size_) {
-    Sce_Vector3 l_ = sub_svr_operator_vector3(error_status, mem1, mem2);
-    if(!new_vector3_label_ctx_heap_memory_table(mem1, &l_, heap_, size_)){
-        ctx_memory_allocation_failed(*error_status);
+static inline void sub_svr_right_vector3(Sce_VM_Context_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2, Sce_Context_Heap_Table* heap_) {
+    Sce_Vector3 l_ = sub_svr_operator_vector3(error_status, mem1, mem2, heap_);
+    if(!new_vector3_label_ctx_heap_memory_table(mem1, &l_, &heap_->heap_, &heap_->size_)){
+        ctx_memory_allocation_failed(*error_status, error_status->vm_error_status.throw_reg_, heap_);
     }
 }
 
-static inline Sce_Vector3 mul_svr_operator_vector3(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2) {
+static inline Sce_Vector3 mul_svr_operator_vector3(Sce_VM_Context_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2, Sce_Context_Heap_Table* heap_) {
     if(is_svr_value_type(*mem1, E_Sce_Run_Virtual_Value)) return access_svr_v3value(*mem2)->vec3;
-    Sce_Vector3 vec1 = convert_sce_vec3(error_status, mem1);/**value*/
-    if(error_status->error_str) return (Sce_Vector3){0};
-    if(is_svr_value_type(*mem2, E_Sce_Run_Virtual_Value)) return access_svr_v3value(*mem1)->vec3;
-    Sce_Vector3 vec2 = convert_sce_vec3(error_status, mem2);/***vec3*/
-    if(error_status->error_str) return (Sce_Vector3){0};
+    Sce_Vector3 vec1 = convert_sce_vec3(error_status, mem1,heap_);/**value*/
+    if(error_status->vm_error_status.unwind_ != 0) return (Sce_Vector3){0};
+    //if(is_svr_value_type(*mem2, E_Sce_Run_Virtual_Value)) return access_svr_v3value(*mem1)->vec3;
+    Sce_Vector3 vec2 = convert_sce_vec3(error_status, mem2, heap_);/***vec3*/
+    if(error_status->vm_error_status.unwind_ != 0) return (Sce_Vector3){0};
     mul_vector3_vector3_basic(vec1, vec2);
     return vec1;
 }
-static inline void mul_svr_left_vector3(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2) {
-    Sce_Vector3 l_ = mul_svr_operator_vector3(error_status, mem1, mem2);
+static inline void mul_svr_left_vector3(Sce_VM_Context_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2, Sce_Context_Heap_Table * heap_) {
+    Sce_Vector3 l_ = mul_svr_operator_vector3(error_status, mem1, mem2, heap_);
     access_svr_v3value(*mem1)->vec3 = l_;
 }
-static inline void mul_svr_right_vector3(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2, Sce_Label_Context_Heap_Table ** heap_, size_t *size_) {
-    Sce_Vector3 l_ = mul_svr_operator_vector3(error_status, mem1, mem2);
-    if(!new_vector3_label_ctx_heap_memory_table(mem1, &l_, heap_, size_)){
-        ctx_memory_allocation_failed(*error_status);
+static inline void mul_svr_right_vector3(Sce_VM_Context_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2, Sce_Context_Heap_Table * heap_) {
+    Sce_Vector3 l_ = mul_svr_operator_vector3(error_status, mem1, mem2, heap_);
+    if(!new_vector3_label_ctx_heap_memory_table(mem1, &l_, &heap_->heap_, &heap_->size_)){
+        ctx_memory_allocation_failed(*error_status, error_status->vm_error_status.throw_reg_, heap_);
     }
 }
 
-static inline Sce_Vector3 div_svr_operator_vector3(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2) {
+static inline Sce_Vector3 div_svr_operator_vector3(Sce_VM_Context_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2, Sce_Context_Heap_Table * heap_) {
     if(is_svr_value_type(*mem1, E_Sce_Run_Virtual_Value)) return access_svr_v3value(*mem2)->vec3;
-    Sce_Vector3 vec1 = convert_sce_vec3(error_status, mem1);/**value*/
-    if(error_status->error_str) return (Sce_Vector3){0};
+    Sce_Vector3 vec1 = convert_sce_vec3(error_status, mem1, heap_);/**value*/
+    if(error_status->vm_error_status.unwind_ != 0) return (Sce_Vector3){0};
+	
     if(is_svr_value_type(*mem2, E_Sce_Run_Virtual_Value)) return access_svr_v3value(*mem1)->vec3;
-    Sce_Vector3 vec2 = convert_sce_vec3(error_status, mem2);/***vec3*/
-    if(error_status->error_str) return (Sce_Vector3){0};
+    Sce_Vector3 vec2 = convert_sce_vec3(error_status, mem2, heap_);/***vec3*/
+    if(error_status->vm_error_status.unwind_ != 0) return (Sce_Vector3){0};
     if(zero_checker_vector3(vec2)){
-        ctx_divided_zero_failed(*error_status);
+        ctx_divided_zero_failed(*error_status, error_status->vm_error_status.throw_reg_, heap_);
         return (Sce_Vector3){0};
     }
     div_vector3_vector3_basic(vec1, vec2);
     return vec1;
 }
 
-static inline void div_svr_left_vector3(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2) {
-    Sce_Vector3 l_ = div_svr_operator_vector3(error_status, mem1, mem2);
+static inline void div_svr_left_vector3(Sce_VM_Context_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2,  Sce_Context_Heap_Table * heap_) {
+    Sce_Vector3 l_ = div_svr_operator_vector3(error_status, mem1, mem2, heap_);
     access_svr_v3value(*mem1)->vec3 = l_;
 }
-static inline void div_svr_right_vector3(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2, Sce_Label_Context_Heap_Table ** heap_, size_t *size_) {
-    Sce_Vector3 l_ = div_svr_operator_vector3(error_status, mem1, mem2);
-    if(!new_vector3_label_ctx_heap_memory_table(mem1, &l_, heap_, size_)){
-        ctx_memory_allocation_failed(*error_status);
+
+static inline void div_svr_right_vector3(Sce_VM_Context_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2, Sce_Context_Heap_Table * hp_) {
+    Sce_Vector3 l_ = div_svr_operator_vector3(error_status, mem1, mem2, hp_);
+    if(!new_vector3_label_ctx_heap_memory_table(mem1, &l_, &hp_->heap_, &hp_->size_)){
+        ctx_memory_allocation_failed(*error_status, error_status->vm_error_status.throw_reg_, hp_);
     }
 }
 
-static inline bool add_svr_left_vector3(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2) {
+static inline bool add_svr_left_vector3(Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2) {
 	switch (mem2->sce_run_value.value_type) {
 	case E_Sce_Run_Bool_Value:
 		add_vector3_value_basic(access_svr_v3value(*mem1)->vec3, (float)access_svr_bvalue(*mem2));
@@ -139,17 +143,12 @@ static inline bool add_svr_left_vector3(Sce_Run_VM_Error_Status* error_status, S
 		add_vector3_vector3_basic(access_svr_v3value(*mem1)->vec3, access_svr_v3value(*mem2)->vec3);
 		break;
 	default:
-		ctx_added_together_failed(
-			*error_status,
-			run_value_type_str[mem2->sce_run_value.value_type]
-		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
 		return false;
 	}
 	return true;
 }
 
-static inline bool add_svr_right_vector3(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2,Sce_Label_Context_Heap_Table ** heap_, size_t *size_) {
+static inline bool add_svr_right_vector3(Sce_VM_Context_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2, Sce_Context_Heap_Table * heap_) {
 	/**
 	 * float + vec3
 	*/
@@ -180,24 +179,29 @@ static inline bool add_svr_right_vector3(Sce_Run_VM_Error_Status* error_status, 
 	default:
 		ctx_added_together_failed(
 			*error_status,
+			error_status->vm_error_status.throw_reg_,
+			heap_,
 			run_value_type_str[mem1->sce_run_value.value_type]
 		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
 		return false;
 	}
-	Sce_Vector3_Object* new_ = smart_malloc(Sce_Vector3_Object, 1);
+	Sce_Vector3_Object* new_ = sce_speed_type_alloc(Sce_Vector3_Object);
 	if (!new_) {
 		ctx_memory_allocation_failed(
-			*error_status
+			*error_status,
+			error_status->vm_error_status.throw_reg_,
+			heap_
 		);
 		return false;
 	}
 	setting_object_gc_status(new_->object_status);
 	new_->vec3 = sce;
-	if(!set_new_heap_memory_table(heap_, size_, new_, E_Sce_Run_Vector3_Value)){
+	if(!set_new_heap_memory_table(&heap_->heap_, &heap_->size_, new_, E_Sce_Run_Vector3_Value)){
 		s_free(new_);
 		ctx_memory_allocation_failed(
-			*error_status
+			*error_status,
+			error_status->vm_error_status.throw_reg_,
+			heap_
 		);
 		return false;
 	}

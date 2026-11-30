@@ -7,11 +7,11 @@
 #include "sce_function_value.h"
 #include "sce_bytes.h"
 #include "sce_vector.h"
-void delete_sce_object_memory(Sce_Label_Context_Heap_Table * memory_, Sce_Context_Heap_Table ** next_);
+bool delete_sce_object_memory(Sce_Label_Context_Heap_Table * memory_, Sce_Context_Heap_Table ** next_);
 Sce_Context_Heap_Table * new_sce_context_heap_table(Sce_Context_Heap_Table * heap_table, size_t size_);
 void is_object_memory(Sce_Virtual_Memory * v_memory);
 void check_face_member_object_memory(Sce_Run_Value_Type type_, void * memory_);
-void delete_sce_object_memory(Sce_Label_Context_Heap_Table * memory_, Sce_Context_Heap_Table ** next_);
+bool delete_sce_object_memory(Sce_Label_Context_Heap_Table * memory_, Sce_Context_Heap_Table ** next_);
 void delete_sce_context_heap_memory(Sce_Run_VM_Context* vm_context);
 void delete_approximate_sce_context_heap_memory(Sce_Run_VM_Context* vm_context);
 void check_memory_face_member_object_memory(Sce_Virtual_Memory * v_memory);

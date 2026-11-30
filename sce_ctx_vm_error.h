@@ -52,65 +52,107 @@ static const char sce_value_type_error[] = "Invalid memory type : %s";
 #define SCE_SYSTEM_CALL_TYPE_ERROR "system call idx can'nt able to %s type ."
 #define SCE_CALC_NUMERIC_TYPE_ERROR "%s is not numeric type."
 #define SCE_TEST_FOO_ERROR "FOO"
-
+#define SCE_FATAL_TERMINATION_ERROR "VM EXECUTION CANNOT CONTINUE."
 #define set_runtime_errors(dst, level, i_db, format, ...)\
 do{GET_ERROR_STRING(dst,format, ##__VA_ARGS__); i_db = set_debug_information(0, NULL, level);}while(0)
-#define calc_numeric_type_failed(vm_error_status, str1) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define calc_numeric_type_failed(vm_error_status, dst_, hp_, str1) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_CALC_NUMERIC_TYPE_ERROR,\
 str1\
 )
 
-#define test_foo_failed(vm_error_status) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_CRITICAL,\
-(vm_error_status).i_dbg,\
+Sce_Status_Base_Objects construct_vm_basic_status(uint8_t * fatal_err_str, const uint8_t * error_str, ...);
+Sce_Stack_Trace * new_stack_trace(Sce_VM_Label_Table_Context * lc_);
+Sce_Stack_Trace * delete_stack_trace(Sce_Stack_Trace * src_);
+ctx_error_t new_vm_basic_status(Sce_Virtual_Register *const svrr, Sce_Status_Base_Objects sbo_, Sce_Context_Heap_Table * hp_, Sce_Stack_Trace * st_, Sce_Run_Value_Type vt_child_type);
+ctx_error_t new_vm_critical_error(Sce_Virtual_Register *const svrr, Sce_Error_Objects sbo_, Sce_Internal_Debugger dbg_, Sce_Context_Heap_Table * hp_, Sce_Stack_Trace * st_,Sce_Run_Value_Type vt_child_type);
+ctx_error_t new_vm_fatal_error(Sce_Virtual_Register * svrr, Sce_Error_Objects sbo_, Sce_Internal_Debugger dbg_, Sce_Context_Heap_Table * hp_, Sce_Stack_Trace * st_, Sce_Run_Value_Type vt_child_type);
+ctx_error_t set_vm_fatal_error_object(Sce_Virtual_Register * svrr, Sce_Error_Objects sbo_, Sce_Internal_Debugger dbg_);
+ctx_error_t new_vm_error(Sce_Virtual_Register * const svrr, Sce_Error_Objects sbo_, Sce_Internal_Debugger dbg_, Sce_Context_Heap_Table * hp_, Sce_Stack_Trace * st_,Sce_Run_Value_Type vt_child_type);
+#define set_status_basic_object_setter(vm_status_, svr, hp_,  format, ...)\
+do{ctx_error_t check = new_vm_basic_status(svr,construct_vm_basic_status(NULL, format, ##__VA_ARGS__), hp_, new_stack_trace(vm_status_.label_context_), E_Sce_Run_Status_Basic_Object_Value);\
+if(check == -1){check = set_vm_fatal_error_object(svr, construct_vm_basic_status(&sce_fatal_buffer[0], SCE_FATAL_TERMINATION_ERROR), set_debug_information(0, NULL, 0));}vm_status_.vm_error_status.unwind_ = check;}\
+while(0);
+
+#define set_status_basic_child_object_setter(vm_status_,svr, hp_, child_type_,  format, ...)\
+do{ctx_error_t check = new_vm_basic_status(svr,construct_vm_basic_status(NULL, format, ##__VA_ARGS__), hp_, new_stack_trace(vm_status_.label_context_), child_type_); \
+if(check == -1){check = set_vm_fatal_error_object(svr, construct_vm_basic_status(&sce_fatal_buffer[0], SCE_FATAL_TERMINATION_ERROR), set_debug_information(0, NULL, 0));}vm_status_.vm_error_status.unwind_ = check;}\
+while(0);
+
+#define set_fatal_error_object_setter(vm_status_,svr, hp_, child_type_,  format, ...)\
+do{ctx_error_t check = new_vm_fatal_error(svr,construct_vm_basic_status(&sce_fatal_buffer[0], format, ##__VA_ARGS__), set_debug_information(0, NULL, 0),hp_, new_stack_trace(vm_status_.label_context_), child_type_); \
+if(check == -1){check = set_vm_fatal_error_object(svr, construct_vm_basic_status(&sce_fatal_buffer[0], SCE_FATAL_TERMINATION_ERROR), set_debug_information(0, NULL, 0));}vm_status_.vm_error_status.unwind_ = check;}\
+while(0);
+
+#define set_critical_error_object_setter(vm_status_,svr, hp_, child_type_,  format, ...)\
+do{ctx_error_t check = new_vm_critical_error(svr,construct_vm_basic_status(NULL, format, ##__VA_ARGS__), set_debug_information(0, NULL, 0),hp_, new_stack_trace(vm_status_.label_context_), child_type_); \
+if(check == -1){check = set_vm_fatal_error_object(svr, construct_vm_basic_status(&sce_fatal_buffer[0], SCE_FATAL_TERMINATION_ERROR), set_debug_information(0, NULL, 0));}vm_status_.vm_error_status.unwind_ = check;}\
+while(0);
+
+#define set_vm_error_child_object_setter(vm_status_,svr, hp_, child_type_,  format, ...)\
+do{ctx_error_t check = new_vm_error(svr,construct_vm_basic_status(NULL, format, ##__VA_ARGS__), set_debug_information(0, NULL, 0),hp_, new_stack_trace(vm_status_.label_context_), child_type_); \
+if(check == -1){check = set_vm_fatal_error_object(svr, construct_vm_basic_status(&sce_fatal_buffer[0], SCE_FATAL_TERMINATION_ERROR), set_debug_information(0, NULL, 0));}vm_status_.vm_error_status.unwind_ = check;}\
+while(0);
+
+#define test_foo_failed(vm_status_, dst_, hp_) \
+do{\
+set_status_basic_object_setter(\
+(vm_status_),\
+(dst_),\
+(hp_),\
 SCE_TEST_FOO_ERROR\
-)
-#define system_call_type_failed(vm_error_status) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+)\
+}while(0)
+
+#define system_call_type_failed(vm_error_status, dst_, hp_) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Invalid_System_Call_Argc_Exception_Value,\
 SCE_SYSTEM_CALL_TYPE_ERROR,\
 run_value_type_str[E_Sce_Run_Int_Value]\
 )
-#define system_call_failed(vm_error_status, idx_) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define system_call_failed(vm_error_status, dst_, hp_, idx_) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Invalid_System_Call_Argc_Exception_Value,\
 SCE_SYSTEM_CALL_ERROR,\
 idx_\
 )
 
-#define file_value_value_failed(vm_error_status, idx_) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define file_value_value_failed(vm_error_status, dst_, hp_, idx_) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_IO_Exception_Value,\
 SCE_FILE_VALUE_ERROR,\
 idx_\
 )
 
-#define invalid_out_value_failed(vm_error_status, type_) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_CRITICAL,\
-(vm_error_status).i_dbg,\
+#define invalid_out_value_failed(vm_error_status,  dst_, hp_, type_) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_IO_Exception_Value,\
 SCE_INVALID_OUT_VALUE_ERROR,\
 type_\
 )
 
-#define system_call_overload_found_failed(vm_error_status, name, argc1, argc2, nargc) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_CRITICAL,\
-(vm_error_status).i_dbg,\
+#define system_call_overload_found_failed(vm_error_status, dst_, hp_, name, argc1, argc2, nargc) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Invalid_System_Call_Argc_Exception_Value,\
 SCE_OVERLOAD_ARRAY_RANGE_ERROR,\
 "System Call " name,\
 argc1,\
@@ -118,33 +160,36 @@ argc2,\
 nargc\
 )
 
-
-#define ctx_heap_null_found_failed(vm_error_status, type1) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_CRITICAL,\
-(vm_error_status).i_dbg,\
+#define ctx_heap_null_found_failed(vm_error_status,  dst_, hp_,type1) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Null_Value_Exception_Value,\
 SCE_HEAP_ADDRESS_NULL,\
 type1\
 )
 
-#define ctx_event_name_found_failed(vm_error_status, event_name) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_event_name_found_failed(vm_error_status,  dst_, hp_,event_name) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Undefined_Name_Exception_Value,\
 SCE_EVENT_NAME_FOUND_ERROR,\
 event_name\
 )
 
-#define ctx_event_name_failed(vm_error_status, event_name) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_event_name_failed(vm_error_status, dst_, hp_, event_name) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Undefined_Name_Exception_Value,\
 SCE_EVENT_NAME_REDEFINED,\
 event_name\
 )
+
 #define ctx_built_in_redefine_failed(vm_error_status, obj_name, func_name) \
 set_runtime_errors(\
 (vm_error_status).error_str,\
@@ -156,227 +201,251 @@ func_name\
 )
 
 
-#define ctx_shift_between_failed(vm_error_status) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_shift_between_failed(vm_error_status, dst_, hp_) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_SHIFT_BETWEEN_ERROR\
 )
 
 
-#define ctx_bitwise_integer_failed(vm_error_status) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_bitwise_integer_failed(vm_error_status,  dst_, hp_) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_BITWISE_INTEGER_ERROR\
 )
 
 
-#define ctx_bitwise_not_integer_failed(vm_error_status) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_bitwise_not_integer_failed(vm_error_status, dst_, hp_) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_BITWISE_NOT_INTEGER\
 )
 
-#define ctx_logical_unsupported_failed(vm_error_status) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_logical_unsupported_failed(vm_error_status, dst_, hp_) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_LOGICAL_UNSUPPORTED\
 )
 
 
-#define ctx_logical_null_failed(vm_error_status) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_HIGH,\
-(vm_error_status).i_dbg,\
+#define ctx_logical_null_failed(vm_error_status,  dst_, hp_) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_LOGICAL_NULL\
 )
 
 
 
-#define ctx_for_in_evaluate_failed(vm_error_status) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_for_in_evaluate_failed(vm_error_status,  dst_, hp_) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_FOR_IN_EVALUATE\
 )
 
-#define ctx_modulo_integer_failed(vm_error_status) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_modulo_integer_failed(vm_error_status,  dst_, hp_) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_MODULO_INTERGERS_ERROR\
 )
-#define ctx_modulo_using_failed(vm_error_status, str1) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_modulo_using_failed(vm_error_status,  dst_, hp_, str1) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_OPERATOR_USING_POSSIBLE_ERROR,\
 "Modulo",\
 str1\
 )
-#define ctx_division_using_failed(vm_error_status, str1) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_division_using_failed(vm_error_status, dst_, hp_, str1) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_OPERATOR_USING_POSSIBLE_ERROR,\
 "Division",\
 str1\
 )
 
-#define ctx_multiplication_using_failed(vm_error_status, str1) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_multiplication_using_failed(vm_error_status, dst_, hp_, str1) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_OPERATOR_USING_POSSIBLE_ERROR,\
 "Multiplication",\
 str1\
 )
 
 
-#define ctx_subtraction_using_failed(vm_error_status, str1) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_subtraction_using_failed(vm_error_status, dst_, hp_, str1) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_OPERATOR_USING_POSSIBLE_ERROR,\
 "Subtraction",\
 str1\
 )
 
-#define ctx_addition_using_failed(vm_error_status, str1) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_addition_using_failed(vm_error_status, dst_, hp_, str1) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_OPERATOR_USING_POSSIBLE_ERROR,\
 "Addition",\
 str1\
 )
 
-#define ctx_modulo_zero_failed(vm_error_status) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_MEDIUM,\
-(vm_error_status).i_dbg,\
+#define ctx_modulo_zero_failed(vm_error_status, dst_, hp_) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Zero_Division_Exception_Value,\
 SCE_DIVISION_ZERO_ERROR,\
 "Modulo"\
 )
-#define ctx_divided_zero_failed(vm_error_status) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_MEDIUM,\
-(vm_error_status).i_dbg,\
+#define ctx_divided_zero_failed(vm_error_status, dst_, hp_) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Zero_Division_Exception_Value,\
 SCE_DIVISION_ZERO_ERROR,\
 "Divided"\
 )
 
-#define ctx_modulo_together_failed(vm_error_status, str1) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_modulo_together_failed(vm_error_status,dst_, hp_, str1) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_MOD_OPERATOR_TOGETHER_ERROR,\
 str1\
 )
 
-#define ctx_divided_together_failed(vm_error_status, str1) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_divided_together_failed(vm_error_status,  dst_, hp_, str1) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_OPERATOR_TOGETHER_ERROR,\
 str1,\
 "divided"\
 )
-#define ctx_multiplied_together_failed(vm_error_status, str1) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_multiplied_together_failed(vm_error_status, dst_, hp_,str1) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_OPERATOR_TOGETHER_ERROR,\
 str1,\
 "multiplied"\
 )
 
-#define ctx_subtracted_together_failed(vm_error_status, str1) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_subtracted_together_failed(vm_error_status,dst_, hp_, str1) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_OPERATOR_TOGETHER_ERROR,\
 str1,\
 "subtracted"\
 )
 
-#define ctx_added_together_failed(vm_error_status, str1) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_added_together_failed(vm_error_status, dst_, hp_,str1) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_OPERATOR_TOGETHER_ERROR,\
 str1,\
 "added"\
 )
 
 
-#define ctx_index_range_failed(vm_error_status, str1, idx) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_index_range_failed(vm_error_status, dst_, hp_,str1, idx) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Index_Exception_Value,\
 SCE_INDEX_RANGE_ERROR,\
 str1,\
 idx\
 )
 
 
-#define ctx_invalid_value_failed(vm_error_status) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_HIGH,\
-(vm_error_status).i_dbg,\
+#define ctx_invalid_value_failed(vm_error_status,dst_, hp_) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_USED_INVALID_VALUE_ERROR\
 )
 
-#define ctx_label_define_failed(vm_error_status, idx) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_HIGH,\
-(vm_error_status).i_dbg,\
+#define ctx_label_define_failed(vm_error_status, dst_, hp_,idx) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Undefined_Function_Exception_Value,\
 SCE_LABEL_DEFINE_ERROR,\
 idx\
 )
 
 
-#define ctx_operator_null_failed(vm_error_status, str1) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_HIGH,\
-(vm_error_status).i_dbg,\
+#define ctx_operator_null_failed(vm_error_status, dst_, hp_,str1) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_OPERATOR_NULL_ERROR,\
 str1,\
 run_value_type_str[E_Sce_Run_Null_Value]\
 )
 
 
-#define ctx_argc_type_failed(vm_error_status, arg1, str1, str2) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_argc_type_failed(vm_error_status, dst_, hp_,arg1, str1, str2) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Invalid_Call_Argc_Exception_Value,\
 SCE_ARGC_TYPE_ERROR,\
 arg1,\
 str1,\
@@ -386,212 +455,172 @@ str2\
 
 
 
-#define ctx_define_object_failed(vm_error_status, str1) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_define_object_failed(vm_error_status,dst_, hp_, str1) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Undefined_Var_Exception_Value,\
 SCE_DEFINE_OBJECT_SYMBOLS,\
 str1\
 )
 
-#define ctx_numeric_failed(vm_error_status, str1) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_numeric_failed(vm_error_status, dst_, hp_,str1) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Index_Exception_Value,\
 SCE_ARRAY_INDEX_BOUNDS,\
 str1\
 )
 
-#define ctx_array_index_failed(vm_error_status, str1) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_array_index_failed(vm_error_status, dst_, hp_,str1) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Index_Exception_Value,\
 SCE_ARRAY_INDEX_BOUNDS,\
 str1\
 )
-#define ctx_value_type_failed(vm_error_status, str1) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_value_type_failed(vm_error_status, dst_, hp_,str1) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Undefined_Var_Exception_Value,\
 SCE_VALUE_TYPE_ERROR,\
 str1\
 )
 
-#define ctx_array_sum_failed(vm_error_status, str1) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_array_sum_failed(vm_error_status, dst_, hp_,str1) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Runtime_Error_Value,\
 SCE_ARRAY_SUM_ERRORS,\
 str1\
 )
 
-#define ctx_class_module_support_failed(vm_error_status, type1, type2) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_CRITICAL,\
-(vm_error_status).i_dbg,\
+#define ctx_class_module_support_failed(vm_error_status, dst_, hp_,type1, type2) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Runtime_Error_Value,\
 SCE_CLASS_MODULE_SUPPORT,\
 type1,\
 type2\
 )
 
-#define ctx_invalid_register_failed(vm_error_status, idx) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_CRITICAL,\
-(vm_error_status).i_dbg,\
+#define ctx_invalid_register_failed(vm_error_status, dst_, hp_,idx) \
+set_vm_error_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Invalid_Register_Error_Value,\
 SCE_INVALID_REGISTER_ADDRESS,\
 idx\
 )
 
-#define ctx_memory_allocation_failed(vm_error_status) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_HIGH,\
-(vm_error_status).i_dbg,\
+#define ctx_memory_allocation_failed(vm_error_status, dst_, hp_) \
+set_fatal_error_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Memory_Error_Value,\
 MEMORY_ALLOCATION_FAILED\
 )
 
-#define ctx_function_argc_failed(vm_error_status, name_, req_argc_, argc1) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_function_argc_failed(vm_error_status,dst_, hp_, name_, req_argc_, argc1) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Invalid_Call_Argc_Exception_Value,\
 SCE_FUNCTION_ARGC_ERROR,\
 name_,\
 req_argc_,\
 argc1\
 );
-#define ctx_function_defined_failed(vm_error_status, str_)\
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_function_defined_failed(vm_error_status,dst_, hp_, str_)\
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Undefined_Function_Exception_Value,\
 FUNCTION_DEFINE_FAILED,\
 str_\
 );
-#define stack_memory_allocation_failed(vm_error_status)\
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_HIGH,\
-(vm_error_status).i_dbg,\
+#define stack_memory_allocation_failed(vm_error_status, dst_, hp_)\
+set_fatal_error_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Memory_Error_Value,\
 STACK_MEMORY_ALLOCATION_FAILED\
 );
-#define ctx_stack_underflow_failed(vm_error_status)\
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_CRITICAL,\
-(vm_error_status).i_dbg,\
+
+#define ctx_stack_underflow_failed(vm_error_status, dst_, hp_)\
+set_fatal_error_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Memory_Error_Value,\
 STACK_UNDERFLOW_FAILED\
 );
-#define ctx_instance_obj_modules_failed(vm_error_status, type_, str_)\
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_MEDIUM,\
-(vm_error_status).i_dbg,\
+#define ctx_instance_obj_modules_failed(vm_error_status, dst_, hp_, type_, str_)\
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Undefined_Function_Exception_Value,\
 INSTANCE_OBJ_MODULE_FAILED,\
 run_value_type_str[type_],\
 str_\
 );
 
-#define ctx_type_callabel_failed(vm_error_status, str_)\
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_type_callabel_failed(vm_error_status,dst_, hp_,  str_)\
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Runtime_Error_Value,\
 TYPE_CALLABLE_FAILED,\
 str_\
 );
 
-#define ctx_type_obj_failed(vm_error_status, str_)\
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_type_obj_failed(vm_error_status, dst_, hp_, str_)\
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 TYPE_IS_NOT_OBJ_FAILED,\
 str_\
 );
 
-#define ctx_type_another_type_failed(vm_error_status, str_, str1_)\
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_type_another_type_failed(vm_error_status,dst_, hp_,  str_, str1_)\
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 TYPE_IS_ANOTHER_TYPE_FAILED,\
 str_,\
 str1_\
 );
 
-#define ctx_cast_type_failed(vm_error_status, str_, str1_) \
-set_runtime_errors(\
-(vm_error_status).error_str,\
-S_LOW,\
-(vm_error_status).i_dbg,\
+#define ctx_cast_type_failed(vm_error_status, dst_, hp_, str_, str1_) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
 SCE_CAST_TYPE_ERROR,\
 str_,\
 str1_\
 );
-static void error_virtual_register_value(FILE *fp, Sce_Virtual_Register * svr) {
-    fprintf(fp, "type -> %s, ", run_value_type_str[svr->sce_run_value.value_type]);
-    switch (svr->sce_run_value.value_type){
-    case E_Sce_Run_Bool_Value:
-        fprintf(fp, "value [%s].", access_svr_bvalue(*svr) ? "true" : "false");
-        break;
-    case E_Sce_Run_Char_Value:
-        fprintf(fp, "value [%c].",  access_svr_cvalue(*svr));
-        break;
-
-    case E_Sce_Run_Int_Value:
-        fprintf(fp, "value %"PRIu64".",  access_svr_ivalue(*svr));
-        break;
-    case E_Sce_Run_Float_Value:
-        fprintf(fp, "value [%f].", access_svr_fvalue(*svr));
-        break;
-    case E_Sce_Run_Double_Value:
-        fprintf(fp, "value [%lf].", access_svr_fvalue(*svr));
-        break;
-
-    case E_Sce_Run_String_Value:
-        fprintf(fp, "value [%s].", access_svr_ssvalue(*svr).str__);
-
-        break;    
-    default:
-        fprintf(fp, "value [%p].", svr->sce_run_value.bv_.vvalue);
-        break;
-    }
-    putc('\n', fp);
-}
-
-static void error_ctx_stack_dmp_(FILE *fp, Sce_Run_VM_Context *vm_ctx) {
-    Sce_VM_Label_Table_Context *lt_ctx_ = vm_ctx->label_context_;
-
-    fputs("=== VM Stack Dump ===\n", fp);
-
-    fprintf(fp, "An error occurred in module: %s\n",
-            vm_ctx->now_vm_symbol_->module_name_);
-
-    fputs("Stack trace:\n", fp);
-    for(size_t i = 0; i < SCE_VIRTUAL_REGISTER_MAX_; ++i){
-        fprintf(fp, "sce virtual register [%zu] ", i);
-        error_virtual_register_value(fp, vm_ctx->svrs_.svr + i);
-    }
-    while (lt_ctx_) {
-        fprintf(fp, "  -> %s\n", lt_ctx_->name_);
-        lt_ctx_ = lt_ctx_->next_;
-    }
-    fputs("=== End of Stack Dump ===\n", fp);
-}
-static bool check_initalized_event_field(FILE * fp, Sce_VM_Symbol_Table * ctx_){
-    if(ctx_->init_label_) {
-        fprintf(fp, "Error: Event field in module '%s' is not initialized.\n", ctx_->module_name_);
-        return true;
-    }
-    return false;
-}
-
 #endif 

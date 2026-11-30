@@ -766,7 +766,42 @@ Sce_Ast_Node* build_sce_ast_base_if(Sce_Lexer_Token_Lists* sce_lexer_token_lists
 	}
 	return NULL;
 }
+Sce_Ast_Node* build_sce_ast_base_bytecode_keyword(Sce_Lexer_Token_Lists* sce_lexer_token_lists) {
 
+	if (expect_advance_consume_sce_token_lists(sce_lexer_token_lists, E_Sce_Lexer_Keyword, "__bytecode__")) {
+		Sce_Ast_Node* left_ = allocate_sce_ast_node();
+		if (!left_) return NULL;
+		if (expect_advance_consume_sce_token_lists(sce_lexer_token_lists, E_Sce_Lexer_Punchcute, "{")) {
+			int error_code = 0;
+			Sce_Lexer_Token* sce_lexer_token = peek_sce_token_lists(sce_lexer_token_lists);
+			if(sce_lexer_token->sce_token_type != E_Sce_Lexer_Str_Literal){
+				left_->left = left_->right = NULL;
+				set_up_sce_ast_node(left_, "error : expect to strings after {.", sizeof("error : expect to strings after {"), E_Sce_Ast_Error);
+				return left_;
+			}
+			set_up_sce_ast_node(left_, sce_lexer_token->sce_token_str.str__, sce_lexer_token->sce_token_str.index__, E_Sce_Ast_Bytecode_Section);
+			consume_sce_token_lists(sce_lexer_token_lists);
+			if (!expect_advance_consume_sce_token_lists(sce_lexer_token_lists, E_Sce_Lexer_Punchcute, "}")) {
+				Sce_Ast_Node* right_ = allocate_sce_ast_node();
+				if (!right_) {
+					delete_sce_ast_node(left_);
+					return NULL;
+				}
+				set_up_sce_ast_node(right_, "error : expect to '}' after block.", sizeof("error : expect to '}' after block."), E_Sce_Ast_Error);
+				right_->left = NULL;
+				right_->right = left_;
+				return right_;
+			}
+			return left_;
+		}
+		else {
+			delete_sce_ast_node(left_);
+			return create_sce_parser_error(peek_sce_token_lists(sce_lexer_token_lists)->line,
+				"error: expect '{' after __bytecode__.");
+		}
+	}
+	return NULL;
+}
 Sce_Ast_Node* build_sce_ast_base_keyword(Sce_Lexer_Token_Lists* sce_lexer_token_lists) {
 	if (expect_advance_consume_sce_token_lists(sce_lexer_token_lists, E_Sce_Lexer_Keyword, "obj")) {
 		return build_sce_ast_iden_decl(sce_lexer_token_lists);
@@ -778,6 +813,7 @@ Sce_Ast_Node* build_sce_ast_base_keyword(Sce_Lexer_Token_Lists* sce_lexer_token_
 Sce_Ast_Node* build_sce_ast_loop_in_keyword(Sce_Lexer_Token_Lists* sce_lexer_token_lists) {
 	Sce_Ast_Node* left_;
 	if ((left_ = build_sce_ast_base_keyword(sce_lexer_token_lists))) return left_;
+	if ((left_ = build_sce_ast_base_bytecode_keyword(sce_lexer_token_lists))) return left_;
 	if ((left_ = build_sce_ast_loop_in_if(sce_lexer_token_lists))) return left_;
 	if ((left_ = build_sce_ast_while(sce_lexer_token_lists))) return left_;
 	if ((left_ = build_sce_ast_for(sce_lexer_token_lists))) return left_;
@@ -792,6 +828,8 @@ Sce_Ast_Node* build_sce_ast_loop_in_keyword(Sce_Lexer_Token_Lists* sce_lexer_tok
 Sce_Ast_Node* build_sce_ast_keyword(Sce_Lexer_Token_Lists* sce_lexer_token_lists) {
 	Sce_Ast_Node* left_;
 	if ((left_ = build_sce_ast_base_keyword(sce_lexer_token_lists))) return left_;
+	if ((left_ = build_sce_ast_base_bytecode_keyword(sce_lexer_token_lists))) return left_;
+
 	if ((left_ = build_sce_ast_if(sce_lexer_token_lists))) return left_;
 	if ((left_ = build_sce_ast_while(sce_lexer_token_lists))) return left_;
 	if ((left_ = build_sce_ast_for(sce_lexer_token_lists))) return left_;
@@ -1130,6 +1168,38 @@ Sce_Ast_Node* build_sce_ast_using(Sce_Lexer_Token_Lists* sce_lexer_token_lists) 
 Sce_Ast_Node* build_sce_ast_toplevel_keyword(Sce_Lexer_Token_Lists* sce_lexer_token_lists) {
 	if (expect_advance_consume_sce_token_lists(sce_lexer_token_lists, E_Sce_Lexer_Keyword, "obj")) {
 		return build_sce_ast_iden_decl(sce_lexer_token_lists);
+	}
+	if (expect_advance_consume_sce_token_lists(sce_lexer_token_lists, E_Sce_Lexer_Keyword, "__bytecode__")) {
+		Sce_Ast_Node* left_ = allocate_sce_ast_node();
+		if (!left_) return NULL;
+		if (expect_advance_consume_sce_token_lists(sce_lexer_token_lists, E_Sce_Lexer_Punchcute, "{")) {
+			int error_code = 0;
+			Sce_Lexer_Token* sce_lexer_token = peek_sce_token_lists(sce_lexer_token_lists);
+			if(sce_lexer_token->sce_token_type != E_Sce_Lexer_Str_Literal){
+				left_->left = left_->right = NULL;
+				set_up_sce_ast_node(left_, "error : expect to strings after {.", sizeof("error : expect to strings after {"), E_Sce_Ast_Error);
+				return left_;
+			}
+			set_up_sce_ast_node(left_, sce_lexer_token->sce_token_str.str__, sce_lexer_token->sce_token_str.index__, E_Sce_Ast_Bytecode_Section);
+			consume_sce_token_lists(sce_lexer_token_lists);
+			if (error_code != 0) {
+				Sce_Ast_Node* right_ = allocate_sce_ast_node();
+				if (!right_) {
+					delete_sce_ast_node(left_);
+					return NULL;
+				}
+				set_up_sce_ast_node(right_, "error : expect to '}' after block.", sizeof("error : expect to '}' after block."), E_Sce_Ast_Error);
+				right_->left = NULL;
+				right_->right = left_;
+				return right_;
+			}
+			return left_;
+		}
+		else {
+			delete_sce_ast_node(left_);
+			return create_sce_parser_error(peek_sce_token_lists(sce_lexer_token_lists)->line,
+				"error: expect '{' after __bytecode__.");
+		}
 	}
 	if (expect_advance_consume_sce_token_lists(sce_lexer_token_lists, E_Sce_Lexer_Keyword, "name")) {
 		Sce_Lexer_Token* sce_lexer_token = peek_sce_token_lists(sce_lexer_token_lists);

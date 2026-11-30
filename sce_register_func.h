@@ -15,7 +15,8 @@ static void sce_save_register_to_stack(Sce_Virtual_Register* svrs, Sce_Virtual_S
 	if(sce_inst->ope2 == UINT32_MAX) offset_ = stacks->stack_size_;
 	Sce_Virtual_Memory* stacks_ = smart_realloc(Sce_Virtual_Memory, stacks->stack_mem_, stacks->stack_size_ + sce_inst->ope1);
 	if (!stacks_) {
-		stack_memory_allocation_failed(vm_context->vm_error_status);
+		access_vm_ctx_for_throw(stack_memory_allocation_failed,
+			*vm_context);
 		return;
 	}
 	stacks->stack_mem_ = stacks_;
@@ -27,7 +28,8 @@ static void sce_load_register_to_stack(Sce_Virtual_Register* svrs, Sce_Virtual_S
 	size_t offset_ = sce_inst->ope2;
 	if(sce_inst->ope2 == UINT32_MAX) offset_ = stacks->stack_size_;
 	if (stacks->stack_size_ < sce_inst->ope1) {
-		ctx_stack_underflow_failed(vm_context->vm_error_status);
+		 access_vm_ctx_for_throw(ctx_stack_underflow_failed,
+		*vm_context);
 		return;
 	}
 	smart_memcpy_p(svrs_access_begin(svrs), stacks->stack_mem_ + stacks->stack_point_ + offset_, Sce_Virtual_Memory, sce_inst->ope1);
@@ -35,7 +37,8 @@ static void sce_load_register_to_stack(Sce_Virtual_Register* svrs, Sce_Virtual_S
 	if (stacks->stack_size_ - sce_inst->ope1) {
 		Sce_Virtual_Memory* stacks_ = smart_realloc(Sce_Virtual_Memory, stacks->stack_mem_, stacks->stack_size_ - sce_inst->ope1);
 		if (!stacks_) {
-			stack_memory_allocation_failed(vm_context->vm_error_status);
+			access_vm_ctx_for_throw(stack_memory_allocation_failed,
+			*vm_context);
 			return;
 		}
 		stacks->stack_mem_ = stacks_;
@@ -43,30 +46,21 @@ static void sce_load_register_to_stack(Sce_Virtual_Register* svrs, Sce_Virtual_S
 	else s_free(stacks->stack_mem_);
 	stacks->stack_size_  -= sce_inst->ope1;
 }
-/**
- * SSPとSPはそれぞれ関数ごとに同じ位置
- * それぞれが伸ばすことで成立していく
- * 関数終了時は
- * SPの位置をSTACKに入れる
-*/
 static void add_sstack_points_sce_vm_context(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* sce_inst) {
-	vm_context->label_context_->stack_point_ += sce_inst->ope1;
+	acs_ctx_to_ctx_status(*vm_context).label_context_->stack_point_ += sce_inst->ope1;
 }
 
 static void sub_sstack_points_sce_vm_context(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* sce_inst) {
-	/*SSP自身の位置*/
-	vm_context->label_context_->stack_point_ -= sce_inst->ope1;
+	acs_ctx_to_ctx_status(*vm_context).label_context_->stack_point_ -= sce_inst->ope1;
 }
 
 static void add_stack_points_sce_vm_context(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* sce_inst) {
-	/*SP自身の位置を更新*/
 	vm_context->sce_stack_.stack_point_ += sce_inst->ope1;
-	vm_context->label_context_->stack_point = vm_context->sce_stack_.stack_point_;
+	acs_ctx_to_ctx_status(*vm_context).label_context_->stack_point = vm_context->sce_stack_.stack_point_;
 }
 static void sub_stack_points_sce_vm_context(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* sce_inst) {
-	/*SP自身の位置を更新*/
 	vm_context->sce_stack_.stack_point_ -= sce_inst->ope1;
-	vm_context->label_context_->stack_point = vm_context->sce_stack_.stack_point_;
+	acs_ctx_to_ctx_status(*vm_context).label_context_->stack_point = vm_context->sce_stack_.stack_point_;
 
 }
 
@@ -74,7 +68,8 @@ static void add_stack_point_sce_vm_context(Sce_Run_VM_Context* vm_context, Sce_B
 	Sce_Virtual_Memory* stacks_ = smart_realloc(
 		Sce_Virtual_Memory, vm_context->sce_stack_.stack_mem_, vm_context->sce_stack_.stack_size_ + sce_inst->ope1);
 	if (!stacks_) {
-		stack_memory_allocation_failed(vm_context->vm_error_status);
+		access_vm_ctx_for_throw(stack_memory_allocation_failed,
+			*vm_context);
 		return;
 	}
 	vm_context->sce_stack_.stack_mem_ = stacks_;
@@ -83,14 +78,16 @@ static void add_stack_point_sce_vm_context(Sce_Run_VM_Context* vm_context, Sce_B
 
 static void sub_stack_point_sce_vm_context(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* sce_inst) {
 	if (vm_context->sce_stack_.stack_size_ < sce_inst->ope1) {
-		ctx_stack_underflow_failed(vm_context->vm_error_status);
+		 access_vm_ctx_for_throw(ctx_stack_underflow_failed,
+		*vm_context);
 		return;
 	}
 	if (vm_context->sce_stack_.stack_size_ - sce_inst->ope1) {
 		Sce_Virtual_Memory* stacks_ = smart_realloc(
 			Sce_Virtual_Memory, vm_context->sce_stack_.stack_mem_, vm_context->sce_stack_.stack_size_ - sce_inst->ope1);
 		if (!stacks_) {
-			stack_memory_allocation_failed(vm_context->vm_error_status);
+			access_vm_ctx_for_throw(stack_memory_allocation_failed,
+			*vm_context);
 			return;
 		}
 		vm_context->sce_stack_.stack_mem_ = stacks_;

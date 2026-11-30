@@ -17,6 +17,7 @@ typedef struct Sce_Built_In_Label_Table {
 typedef struct Sce_Object_Status{
 	uint8_t ctx_status;
 }Sce_Object_Status;
+
 typedef Sce_Built_In_Label_Table Sce_Class_Define;
 typedef struct Sce_User_Class_Define {
 	struct Sce_VM_Object_Table* decl_object_mapped;

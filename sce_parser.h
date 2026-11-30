@@ -73,6 +73,7 @@ CONVERT_FUNC(E_Sce_Ast_End_Call_Section),\
 CONVERT_FUNC(E_Sce_Ast_Exit_Call_Section),\
 CONVERT_FUNC(E_Sce_Ast_Name_Statement),\
 CONVERT_FUNC(E_Sce_Ast_Name_Statement_Decl),\
+CONVERT_FUNC(E_Sce_Ast_Bytecode_Section),\
 CONVERT_FUNC(E_Sce_Ast_Std_Object_Cast),\
 CONVERT_FUNC(E_Sce_Ast_Bool_Value),\
 CONVERT_FUNC(E_Sce_Ast_Char_Value),\

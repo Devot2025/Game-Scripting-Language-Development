@@ -21,10 +21,13 @@ void sce_access_array(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instruc
 			svrr->sce_run_value.value_type = E_Sce_Run_Mem_Value;
 			if (check_range_idx(*access_svr_lavalue(*svr1), access_svr_ivalue(*svr2))) {
 				access_svr_mvalue(*svrr) = &access_list_array_memory(*access_svr_lavalue(*svr1), access_svr_ivalue(*svr2));
+				
 			}
 			else {
-				ctx_index_range_failed(
-					vm_context->vm_error_status,
+				
+				access_vm_ctx_for_throw(
+            	ctx_index_range_failed,
+                *vm_context,
 					run_value_type_str[E_Sce_Run_Array_Value],
 					access_svr_ivalue(*svr2)
 				);
@@ -32,15 +35,17 @@ void sce_access_array(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instruc
 			return;
 		}
 		else {
-            ctx_type_another_type_failed(
-                vm_context->vm_error_status,
+			access_vm_ctx_for_throw(
+            ctx_type_another_type_failed,
+                *vm_context,
                 run_value_type_str[vm_context->svrs_.svr[sce_inst->ope1].sce_run_value.value_type],
                 run_value_type_str[E_Sce_Run_Int_Value]
             );
 		}
 	}
-    ctx_type_another_type_failed(
-        vm_context->vm_error_status,
+    access_vm_ctx_for_throw(
+            ctx_type_another_type_failed,
+                *vm_context,
         run_value_type_str[vm_context->svrs_.svr[sce_inst->ope1].sce_run_value.value_type],
         run_value_type_str[E_Sce_Run_Array_Value]
     );
@@ -51,19 +56,21 @@ void sce_array_size(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructi
 	Sce_Virtual_Register* destination = get_svr(vm_context, sce_inst->ope1);
 	Sce_Virtual_Register* source = get_svr(vm_context, sce_inst->ope2);
 	if (!destination || !source) {
-		ctx_invalid_register_failed(vm_context->vm_error_status, 0);
+		access_vm_ctx_for_throw(
+		ctx_invalid_register_failed,*vm_context, 0);
 		return;
 	}
 	if (is_svr_type(source, E_Sce_Run_Mem_Value)) {
 		source = access_svr_mvalue(*source);
 		if (!source) {
-
-			ctx_operator_null_failed(vm_context->vm_error_status, run_value_type_str[E_Sce_Run_Array_Value]);
+		access_vm_ctx_for_throw(
+			ctx_operator_null_failed,*vm_context, run_value_type_str[E_Sce_Run_Array_Value]);
 			return;
 		}
 	}
 	if (!is_svr_type(source, E_Sce_Run_Array_Value)) {
-		ctx_for_in_evaluate_failed(vm_context->vm_error_status);
+		access_vm_ctx_for_throw(
+		ctx_for_in_evaluate_failed,*vm_context);
 
 		return;
 	}
@@ -78,6 +85,7 @@ sce_built_in_basic_define(size) {
 	if (sce_array_size_argc_num != argc) {
 		ctx_function_argc_failed(
 			*dst_,
+			svrs+SCE_VIRTUAL_REGISTER_RETURN,heap_, 
 			"sum",
 			argc,
 			sce_array_size_argc_num
@@ -91,7 +99,7 @@ sce_built_in_basic_define(size) {
 	svr1 = sce_resolve_register_type(svr1);
 	
 	if (!(is_svr_type(svr1, E_Sce_Run_Array_Value))) {
-		ctx_class_module_support_failed(*dst_, "array", run_value_type_str[svr1->sce_run_value.value_type]);
+		ctx_class_module_support_failed(*dst_, svrs+SCE_VIRTUAL_REGISTER_RETURN,heap_, "array", run_value_type_str[svr1->sce_run_value.value_type]);
 		return;
 	}
 
@@ -105,6 +113,7 @@ sce_built_in_basic_define(sum) {
 	if (sce_array_sum_argc_num != argc) {
 		ctx_function_argc_failed(
 			*dst_,
+			svrs+SCE_VIRTUAL_REGISTER_RETURN,heap_, 
 			"sum",
 			argc,
 			sce_array_sum_argc_num
@@ -115,7 +124,7 @@ sce_built_in_basic_define(sum) {
 	svr1 = sce_resolve_register_type(svr1);
 
 	if (!(is_svr_type(svr1, E_Sce_Run_Array_Value))) {
-		ctx_class_module_support_failed(*dst_, "array", run_value_type_str[svr1->sce_run_value.value_type]);
+		ctx_class_module_support_failed(*dst_, svrs+SCE_VIRTUAL_REGISTER_RETURN,heap_, "array", run_value_type_str[svr1->sce_run_value.value_type]);
 		
 		return;
 	}
@@ -163,7 +172,7 @@ sce_built_in_basic_define(sum) {
 					break;
 
 				default:
-					ctx_array_sum_failed(*dst_, run_value_type_str[mem_->sce_run_value.value_type]);
+					ctx_array_sum_failed(*dst_, svrs+SCE_VIRTUAL_REGISTER_RETURN,heap_, run_value_type_str[mem_->sce_run_value.value_type]);
 					return;
 				}
 				break;
@@ -178,7 +187,7 @@ sce_built_in_basic_define(sum) {
 					break;
 
 				default:
-					ctx_array_sum_failed(*dst_, run_value_type_str[mem_->sce_run_value.value_type]);
+					ctx_array_sum_failed(*dst_,svrs+SCE_VIRTUAL_REGISTER_RETURN,heap_,  run_value_type_str[mem_->sce_run_value.value_type]);
 					return;
 				}
 				break;
@@ -190,12 +199,12 @@ sce_built_in_basic_define(sum) {
 					break;
 
 				default:
-					ctx_array_sum_failed(*dst_, run_value_type_str[mem_->sce_run_value.value_type]);
+					ctx_array_sum_failed(*dst_, svrs+SCE_VIRTUAL_REGISTER_RETURN,heap_, run_value_type_str[mem_->sce_run_value.value_type]);
 					return;
 				}
 				break;
 			default:
-				ctx_array_sum_failed(*dst_, run_value_type_str[mem_->sce_run_value.value_type]);
+				ctx_array_sum_failed(*dst_, svrs+SCE_VIRTUAL_REGISTER_RETURN,heap_, run_value_type_str[mem_->sce_run_value.value_type]);
 				return;
 
 			}
@@ -216,7 +225,7 @@ sce_built_in_basic_define(sum) {
 					break;
 
 				default:
-					ctx_array_sum_failed(*dst_, run_value_type_str[mem_->sce_run_value.value_type]);
+					ctx_array_sum_failed(*dst_, svrs+SCE_VIRTUAL_REGISTER_RETURN,heap_, run_value_type_str[mem_->sce_run_value.value_type]);
 					return;
 				}
 				break;
@@ -228,12 +237,12 @@ sce_built_in_basic_define(sum) {
 					access_svr_value(*svrr).value_type = E_Sce_Run_Double_Value;
 					break;
 				default:
-					ctx_array_sum_failed(*dst_, run_value_type_str[mem_->sce_run_value.value_type]);
+					ctx_array_sum_failed(*dst_,svrs+SCE_VIRTUAL_REGISTER_RETURN,heap_,  run_value_type_str[mem_->sce_run_value.value_type]);
 
 				}
 				break;
 			default:
-				ctx_array_sum_failed(*dst_, run_value_type_str[mem_->sce_run_value.value_type]);
+				ctx_array_sum_failed(*dst_, svrs+SCE_VIRTUAL_REGISTER_RETURN,heap_, run_value_type_str[mem_->sce_run_value.value_type]);
 				return;
 			}
 		}
@@ -251,7 +260,7 @@ sce_built_in_basic_define(sum) {
 				access_svr_dvalue(*svrr) += access_svr_dvalue(*mem_);
 				break;
 			default:
-				ctx_array_sum_failed(*dst_, run_value_type_str[mem_->sce_run_value.value_type]);
+				ctx_array_sum_failed(*dst_, svrs+SCE_VIRTUAL_REGISTER_RETURN,heap_, run_value_type_str[mem_->sce_run_value.value_type]);
 				return;
 			}
 		}
@@ -260,7 +269,7 @@ sce_built_in_basic_define(sum) {
 
 sce_built_in_basic_define(append) {
 	if (sce_array_append_argc_num != argc) {
-		ctx_function_argc_failed(*dst_, "append", argc,	sce_array_append_argc_num);
+		ctx_function_argc_failed(*dst_, svrs+SCE_VIRTUAL_REGISTER_RETURN,heap_, "append", argc,	sce_array_append_argc_num);
 		return;
 	}
 	Sce_Virtual_Register* svr1 = svrs_access_begin(svrs);
@@ -269,12 +278,12 @@ sce_built_in_basic_define(append) {
 	svr1 = sce_resolve_register_type(svr1);
 	svr2 = sce_resolve_register_type(svr2);
 	if(!(is_svr_type(svr1, E_Sce_Run_Array_Value))){
-		ctx_class_module_support_failed(*dst_, "array", run_value_type_str[svr1->sce_run_value.value_type]);
+		ctx_class_module_support_failed(*dst_, svrs+SCE_VIRTUAL_REGISTER_RETURN,heap_, "array", run_value_type_str[svr1->sce_run_value.value_type]);
 		return;
 	}
 	Sce_Virtual_Memory * mem_ = smart_realloc(Sce_Virtual_Memory, access_svr_lavalue(*svr1)->mem_, access_svr_lavalue(*svr1)->size_ + 1);
 	if(!mem_){
-		ctx_memory_allocation_failed(*dst_);
+		ctx_memory_allocation_failed(*dst_, svrs+SCE_VIRTUAL_REGISTER_RETURN,heap_);
 		return;
 	}
 
@@ -286,7 +295,7 @@ sce_built_in_basic_define(append) {
 
 sce_built_in_basic_define(remove) {
 	if (sce_array_remove_argc_num != argc) {
-		ctx_function_argc_failed(*dst_, "remove", argc,	sce_array_remove_argc_num);
+		ctx_function_argc_failed(*dst_, svrs+SCE_VIRTUAL_REGISTER_RETURN,heap_, "remove", argc,	sce_array_remove_argc_num);
 		return;
 	}
 	Sce_Virtual_Register* svr1 = svrs_access_begin(svrs);
@@ -295,17 +304,17 @@ sce_built_in_basic_define(remove) {
 	svr1 = sce_resolve_register_type(svr1);
 	svr2 = sce_resolve_register_type(svr2);
 	if(!(is_svr_type(svr1, E_Sce_Run_Array_Value))){
-		ctx_class_module_support_failed(*dst_, "array", run_value_type_str[svr1->sce_run_value.value_type]);
+		ctx_class_module_support_failed(*dst_, svrs+SCE_VIRTUAL_REGISTER_RETURN,heap_, "array", run_value_type_str[svr1->sce_run_value.value_type]);
 		return;
 	}
 	if(!(is_svr_type(svr2, E_Sce_Run_Int_Value))){
-		ctx_value_type_failed(*dst_, run_value_type_str[svr2->sce_run_value.value_type]);
+		ctx_value_type_failed(*dst_, svrs+SCE_VIRTUAL_REGISTER_RETURN,heap_, run_value_type_str[svr2->sce_run_value.value_type]);
 		return;
 	}
 	int64_t i_ = access_svr_ivalue(*svr2);
 	if(!access_svr_lavalue(*svr1)->size_) goto RETURN_LABEL;
 	if(i_ >= access_svr_lavalue(*svr1)->size_) {
-		ctx_array_index_failed(*dst_, run_value_type_str[svr1->sce_run_value.value_type]);
+		ctx_array_index_failed(*dst_, svrs+SCE_VIRTUAL_REGISTER_RETURN,heap_, run_value_type_str[svr1->sce_run_value.value_type]);
 		return;
 	}
 	for(size_t i = i_; i < access_svr_lavalue(*svr1)->size_ - 1; ++i){

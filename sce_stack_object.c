@@ -31,8 +31,8 @@ void sce_stack_remove(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instruc
         }
         return;
 	}
-    ctx_type_another_type_failed(
-		vm_context->vm_error_status,
+    access_vm_ctx_for_throw(ctx_type_another_type_failed,
+		*vm_context,
 		run_value_type_str[E_Sce_Run_Stack_Value],  
 		run_value_type_str[vm_context->svrs_.svr[sce_inst->ope1].sce_run_value.value_type]
 	);

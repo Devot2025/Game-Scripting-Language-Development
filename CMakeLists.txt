@@ -33,6 +33,7 @@ add_executable(
 	"sce_bytes.c"
 	"sce_ir.c"
 	"sce_run.c"
+	"sce_error_object.c"
 	"sce_dynamic_link.c"
 	"sce_cmp_operator.c"
 	"sce_array_list.c"

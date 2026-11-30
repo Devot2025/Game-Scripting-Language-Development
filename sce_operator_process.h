@@ -119,7 +119,7 @@ static inline sce_vm_ope_min_t get_opeartor_process(Sce_Virtual_Memory * mem1) {
 
 
 
-static inline bool add_svr_left_string(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2) {
+static inline bool add_svr_left_string(Sce_Virtual_Memory * mem1, Sce_Virtual_Memory*mem2) {
 	switch (mem2->sce_run_value.value_type) {
 	case E_Sce_Run_Bool_Value:
 		append_u8_byte_u8_string_basic(
@@ -174,30 +174,19 @@ static inline bool add_svr_left_string(Sce_Run_VM_Error_Status* error_status, Sc
 		);
 		break;
 	default:
-		ctx_added_together_failed(
-			*error_status,
-			run_value_type_str[mem2->sce_run_value.value_type]
-		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
-		return false;
+		return -1;
 	}
-	return true;
+	return 1;
 }
-static bool add_svr_right_string(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2, Sce_Label_Context_Heap_Table ** heap_, size_t *size_) {
+static ctx_error_t add_svr_right_string(Sce_VM_Context_Status* error_status, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2, Sce_Label_Context_Heap_Table ** heap_, size_t *size_) {
 	Sce_Strings* new_ = smart_malloc(Sce_Strings, 1);
-	if (!new_) {
-		ctx_memory_allocation_failed(
-			*error_status
-		);
-		return false;
-
-	}
+	if (!new_) return -1;
 	setting_object_gc_status(new_->object_status);
 	init_u8_string_buffers(&new_->string_object, 20);
 	if(!set_new_heap_memory_table(heap_, size_, new_, E_Sce_Run_String_Value)){
 		delete_u8_string_buffers(&new_->string_object);
 		s_free(new_);
-		return false;
+		return -1;
 	}
 	switch (mem1->sce_run_value.value_type) {
 	case E_Sce_Run_Bool_Value:
@@ -238,22 +227,17 @@ static bool add_svr_right_string(Sce_Run_VM_Error_Status* error_status, Sce_Virt
 	default:
 		delete_u8_string_buffers(&new_->string_object);
 		s_free(new_);
-		ctx_added_together_failed(
-			*error_status,
-			run_value_type_str[mem2->sce_run_value.value_type]
-		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
-		return false;
+		return -2;
 	}
 	append_u8_string_buffer_u8_string_buffer(&new_->string_object, &access_svr_ssvalue(*mem2));
 	set_register_string_value(*mem1, new_);
-	return true;
+	return 1;
 }
-static bool add_svr_strength_value(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* memr, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
+static bool add_svr_strength_value(Sce_Virtual_Memory* memr, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
 
 	if (is_svr_value_type(*mem2, E_Sce_Run_Virtual_Value)) {
 		*memr = *mem1;
-		return true;
+		return 1;
 	}
 	switch (mem1->sce_run_value.value_type) {
 	case E_Sce_Run_Bool_Value:
@@ -341,22 +325,18 @@ static bool add_svr_strength_value(Sce_Run_VM_Error_Status* error_status, Sce_Vi
 
 		break;
 	default:
-		ctx_added_together_failed(
-			*error_status,
-			run_value_type_str[mem2->sce_run_value.value_type]
-		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
-		return false;
+		assert(false);
+		exit(1);
+		return 0;
 	}
-	return true;
+	return 1;
 }
 
 
-static bool sub_svr_right_strength_value(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* memr, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
+static bool sub_svr_right_strength_value(Sce_Virtual_Memory* memr, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
 	
 	if (is_svr_value_type(*mem2, E_Sce_Run_Virtual_Value)) {
 		*memr = *mem1;
-		return true;
 	}
 	switch (mem1->sce_run_value.value_type) {
 	case E_Sce_Run_Bool_Value:
@@ -442,11 +422,8 @@ static bool sub_svr_right_strength_value(Sce_Run_VM_Error_Status* error_status, 
 		memr->sce_run_value.value_type = E_Sce_Run_Double_Value;
 		break;
 	default:
-		ctx_subtracted_together_failed(
-			*error_status,
-			run_value_type_str[mem2->sce_run_value.value_type]
-		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
+		assert(false);
+		exit(1);
 		return false;
 	}
 	return true;
@@ -454,7 +431,7 @@ static bool sub_svr_right_strength_value(Sce_Run_VM_Error_Status* error_status, 
 
 
 
-static bool sub_svr_left_strength_value(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* memr, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
+static bool sub_svr_left_strength_value(Sce_Virtual_Memory* memr, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
 	
 	if (is_svr_value_type(*mem2, E_Sce_Run_Virtual_Value)) {
 		*memr = *mem1;
@@ -547,17 +524,14 @@ static bool sub_svr_left_strength_value(Sce_Run_VM_Error_Status* error_status, S
 
 		break;
 	default:
-		ctx_subtracted_together_failed(
-			*error_status,
-			run_value_type_str[mem2->sce_run_value.value_type]
-		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
+		assert(false);
+		exit(1);
 		return false;
 	}
 	return true;
 }
 
-static bool mul_svr_strength_value(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* memr, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
+static bool mul_svr_strength_value(Sce_Virtual_Memory* memr, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
 	if (is_svr_value_type(*mem2, E_Sce_Run_Virtual_Value)) {
 		*memr = *mem1;
 		return true;
@@ -648,11 +622,7 @@ static bool mul_svr_strength_value(Sce_Run_VM_Error_Status* error_status, Sce_Vi
 
 		break;
 	default:
-		ctx_multiplied_together_failed(
-			*error_status,
-			run_value_type_str[mem2->sce_run_value.value_type]
-		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
+		assert(false);
 		return false;
 	}
 	return true;
@@ -660,11 +630,11 @@ static bool mul_svr_strength_value(Sce_Run_VM_Error_Status* error_status, Sce_Vi
 
 
 
-static bool div_svr_right_strength_value(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* memr, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
+static ctx_error_t div_svr_right_strength_value(Sce_Virtual_Memory* memr, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
 	
 	if (is_svr_value_type(*mem2, E_Sce_Run_Virtual_Value)) {
 		*memr = *mem1;
-		return true;
+		return 1;
 	}
 	switch (mem1->sce_run_value.value_type) {
 	case E_Sce_Run_Bool_Value:
@@ -770,29 +740,19 @@ static bool div_svr_right_strength_value(Sce_Run_VM_Error_Status* error_status, 
 
 		break;
 	default:
-		ctx_divided_together_failed(
-			*error_status,
-			run_value_type_str[mem2->sce_run_value.value_type]
-		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
-		return false;
+	 	/*together failed*/
+		return -1;
 	}
-	return true;
+	return 1;
 Zero_Error:
-
-	ctx_divided_zero_failed(
-		*error_status
-	);
-	if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
-	return false;
+	return -3;
 }
 
-
-static bool div_svr_left_strength_value(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* memr, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
+static ctx_error_t div_svr_left_strength_value(Sce_Virtual_Memory* memr, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
 	
 	if (is_svr_value_type(*mem2, E_Sce_Run_Virtual_Value)) {
 		*memr = *mem1;
-		return true;
+		return 1;
 	}
 	switch (mem1->sce_run_value.value_type) {
 	case E_Sce_Run_Bool_Value:
@@ -898,24 +858,14 @@ static bool div_svr_left_strength_value(Sce_Run_VM_Error_Status* error_status, S
 
 		break;
 	default:
-		ctx_divided_together_failed(
-			*error_status,
-			run_value_type_str[mem2->sce_run_value.value_type]
-		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
-		return false;
+		return -2;
 	}
-	return true;
+	return 1;
 Zero_Error:
-
-	ctx_divided_zero_failed(
-		*error_status
-	);
-	if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
-	return false;
+	return -3;
 }
 
-static bool mod_svr_right_strength_value(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* memr, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
+static ctx_error_t mod_svr_right_strength_value(Sce_Virtual_Memory* memr, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
 	
 	if (is_svr_value_type(*mem2, E_Sce_Run_Virtual_Value)) {
 		*memr = *mem1;
@@ -962,24 +912,14 @@ static bool mod_svr_right_strength_value(Sce_Run_VM_Error_Status* error_status, 
 		}
 		break;
 	default:
-		ctx_modulo_together_failed(
-			*error_status,
-			run_value_type_str[mem2->sce_run_value.value_type]
-		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
-		return false;
+		return -1;
 	}
-	return true;
+	return 1;
 Zero_Error:
-
-	ctx_modulo_zero_failed(
-		*error_status
-	);
-	if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
-	return false;
+	return -3;
 }
 
-static bool mod_svr_left_strength_value(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* memr, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2){
+static ctx_error_t mod_svr_left_strength_value(Sce_Virtual_Memory* memr, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2){
 	
 	if (is_svr_value_type(*mem2, E_Sce_Run_Virtual_Value)) {
 		*memr = *mem1;
@@ -1026,23 +966,13 @@ static bool mod_svr_left_strength_value(Sce_Run_VM_Error_Status* error_status, S
 		}
 		break;
 	default:
-		ctx_modulo_together_failed(
-			*error_status,
-			run_value_type_str[mem2->sce_run_value.value_type]
-		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
-		return false;
+		return -2;
 	}
-	return true;
+	return 1;
 Zero_Error:
-
-	ctx_modulo_zero_failed(
-		*error_status
-	);
-	if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
-	return false;
+	return -3;
 }
-static bool add_svr_same_type_num_value(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2, Sce_Label_Context_Heap_Table **heap_, size_t *size_) {
+static ctx_error_t add_svr_same_type_num_value(Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2, Sce_Label_Context_Heap_Table **heap_, size_t *size_) {
 
 	switch (mem2->sce_run_value.value_type) {
 	case E_Sce_Run_Bool_Value:
@@ -1055,11 +985,7 @@ static bool add_svr_same_type_num_value(Sce_Run_VM_Error_Status* error_status, S
 		uint8_t c_ = access_svr_cvalue(*mem2);
 		access_svr_sssvalue(*mem1) = smart_malloc(Sce_Strings, 1);
 		if (!access_svr_sssvalue(*mem1)) {
-			ctx_memory_allocation_failed(
-				*error_status
-			);
-			error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
-			return false;
+			return -2;
 		}
 		if(!set_new_heap_memory_table(heap_, size_, access_svr_sssvalue(*mem1), E_Sce_Run_String_Value)){
 			delete_u8_string_buffers(&access_svr_ssvalue(*mem1));
@@ -1091,17 +1017,12 @@ static bool add_svr_same_type_num_value(Sce_Run_VM_Error_Status* error_status, S
 		svrs_calc(access_svr_dvalue(*mem1), access_svr_dvalue(*mem2), +=);
 		break;
 	default:
-		ctx_added_together_failed(
-			*error_status,
-			run_value_type_str[mem2->sce_run_value.value_type]
-		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
-		return false;
+		return -1;
 	}
-	return true;
+	return 1;
 }
 
-static bool sub_svr_same_type_num_value(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
+static bool sub_svr_same_type_num_value(Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
 
 	switch (mem2->sce_run_value.value_type) {
 	case E_Sce_Run_Virtual_Value:
@@ -1134,17 +1055,12 @@ static bool sub_svr_same_type_num_value(Sce_Run_VM_Error_Status* error_status, S
 		svrs_calc(access_svr_dvalue(*mem1), access_svr_dvalue(*mem2), -=);
 		break;
 	default:
-		ctx_subtracted_together_failed(
-			*error_status,
-			run_value_type_str[mem2->sce_run_value.value_type]
-		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
 		return false;
 	}
 	return true;
 }
 
-static bool mul_svr_same_type_num_value(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
+static bool mul_svr_same_type_num_value(Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
 	switch (mem2->sce_run_value.value_type) {
 	case E_Sce_Run_Virtual_Value:
 		break;
@@ -1176,17 +1092,13 @@ static bool mul_svr_same_type_num_value(Sce_Run_VM_Error_Status* error_status, S
 		svrs_calc(access_svr_dvalue(*mem1), access_svr_dvalue(*mem2), *=);
 		break;
 	default:
-		ctx_multiplied_together_failed(
-			*error_status,
-			run_value_type_str[mem2->sce_run_value.value_type]
-		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
+		
 		return false;
 	}
 	
 	return true;
 }
-static bool div_svr_same_type_num_value(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
+static ctx_error_t div_svr_same_type_num_value(Sce_VM_Context_Status* error_status, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
 	switch (mem2->sce_run_value.value_type) {
 	case E_Sce_Run_Virtual_Value:
 		break;
@@ -1223,23 +1135,14 @@ static bool div_svr_same_type_num_value(Sce_Run_VM_Error_Status* error_status, S
 		svrs_calc(access_svr_dvalue(*mem1), access_svr_dvalue(*mem2), /=);
 		break;
 	default:
-		ctx_divided_together_failed(
-			*error_status,
-			run_value_type_str[mem2->sce_run_value.value_type]
-		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
-		return false;
+		return -2;
 	}
-	return true;
+	return 1;
 Zero_Error:
-	ctx_divided_zero_failed(
-		*error_status
-	);
-	if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
-	return false;
+	return -3;
 }
 
-static bool mod_svr_same_type_num_value(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
+static ctx_error_t mod_svr_same_type_num_value(Sce_Virtual_Memory* mem1, Sce_Virtual_Memory* mem2) {
 
 	switch (mem2->sce_run_value.value_type) {
 	case E_Sce_Run_Virtual_Value:
@@ -1266,22 +1169,16 @@ static bool mod_svr_same_type_num_value(Sce_Run_VM_Error_Status* error_status, S
 		break;
 
 	default:
-		ctx_modulo_together_failed(
-			*error_status,
-			run_value_type_str[mem2->sce_run_value.value_type]
-		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
+		
 		return false;
 	}
 	return true;
 Zero_Error:
-	ctx_modulo_zero_failed(
-		*error_status
-	);
-	if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
-	return false;
+	
+	return -3;
 }
 static Sce_Binary_Machine_Instructions * search_svr_operator_override(Sce_Override_Operator_Label_Table * lt_, uint32_t i_){
+	
 	while(lt_){
 		if(lt_->ope_ == i_) return lt_->label_address_;
 	}
@@ -1291,70 +1188,95 @@ static Sce_Binary_Machine_Instructions * search_svr_operator_override(Sce_Overri
 
 static void add_svr_operator_override(Sce_Run_VM_Context* ctx_, Sce_Virtual_Memory* mem1, Sce_Virtual_Register* mem2, Sce_Binary_Machine_Instructions ** inst_) {
 	if(mem1->sce_run_value.value_type == E_Sce_Run_Name){
+		uint32_t ope1 = 0;
 		
-		size_t ope1 = (*inst_)->ope1 - 1;
+		if((*inst_)->ope1 < SCE_VIRTUAL_REGISTER_RETURN) ope1 = (*inst_)->ope1 - 1;
+		if((*inst_)->ope2 < SCE_VIRTUAL_REGISTER_RETURN) ope1 = (*inst_)->ope2 - 1;
 		if(ope1){
+			stack_size_t save_size_ = ope1;
+			Sce_Virtual_Memory* stacks_ = smart_realloc(Sce_Virtual_Memory, ctx_->sce_stack_.stack_mem_, ctx_->sce_stack_.stack_size_ + save_size_);
+			if (!stacks_) {
+				access_vm_ctx_for_throw(stack_memory_allocation_failed, *ctx_);
+				return;
+			}
+			ctx_->sce_stack_.stack_mem_ = stacks_;
+			smart_memcpy_p(ctx_->sce_stack_.stack_mem_ + acs_ctx_to_ctx_status(*ctx_).label_context_->stack_point_, svrs_access_begin(ctx_->svrs_.svr), Sce_Virtual_Memory, save_size_);
 			
+			ctx_->sce_stack_.stack_size_  += save_size_;
+			acs_ctx_to_ctx_status(*ctx_).label_context_->stack_point_ += save_size_;
 		}
-		ctx_->label_context_->label_address_ = *inst_;
 		Sce_VM_Symbol_Table * sy_ = access_svr_nvalue(*mem1);
+		*svrs_access_begin(ctx_->svrs_.svr) = *mem1;
+		*svrs_access_begin(ctx_->svrs_.svr + 1) = *mem2;
+		acs_ctx_to_ctx_status(*ctx_).label_context_->label_address_ = *inst_;
 		Sce_Binary_Machine_Instructions * inst = search_svr_operator_override(sy_->ope_label_table_, SCE_ADD_OPERATOR_OVERRIDE);
-		size_t sp_ = *inst_;
 		if(!inst){
-			test_foo_failed(
-				ctx_->vm_error_status
-			);
+			access_vm_ctx_for_throw(ctx_memory_allocation_failed, *ctx_);
 			return;
 		}
-		Sce_Binary_Machine_Instructions* vm_ = set_new_label_vm_context_table(&ctx_->label_context_, inst);
+		Sce_Binary_Machine_Instructions* vm_ = set_new_label_vm_context_table(&acs_ctx_to_ctx_status(*ctx_).label_context_, inst);
 		Sce_Context_Heap_Table * h_ = new_sce_context_heap_table(ctx_->c_heap.h_table_, ctx_->c_heap.size_);
 		if(!h_){
-			ctx_memory_allocation_failed(ctx_->vm_error_status);
+			access_vm_ctx_for_throw(ctx_memory_allocation_failed, *ctx_);
 			return;
 		}
 		ctx_->c_heap.h_table_ = h_;
 		ctx_->c_heap.size_++;
 		*inst_ = vm_;
 		ctx_->sce_stack_.stack_point_ = ctx_->sce_stack_.stack_size_;
-		ctx_->label_context_->stack_point = ctx_->sce_stack_.stack_point_;
-		ctx_->label_context_->stack_point_ = ctx_->sce_stack_.stack_point_;
+		acs_ctx_to_ctx_status(*ctx_).label_context_->stack_point = ctx_->sce_stack_.stack_point_;
+		acs_ctx_to_ctx_status(*ctx_).label_context_->stack_point_ = ctx_->sce_stack_.stack_point_;
+
 	}
 	else assert(false);
 }
-void add_svr_values(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* mem1, Sce_Virtual_Register* mem2, Sce_Label_Context_Heap_Table ** heap_, size_t * size_) {
+void add_svr_values(
+	Sce_Run_VM_Context* ctx_,
+	Sce_Binary_Machine_Instructions ** inst_,
+	Sce_VM_Context_Status* error_status, Sce_Virtual_Memory* mem1, Sce_Virtual_Register* mem2
+) {
+
+	Sce_Label_Context_Heap_Table ** heap_=&access_vm_ctx_label_heap_(*ctx_);
+	size_t * size_ = &access_vm_ctx_label_heaps_(*ctx_).size_;
+
 	Sce_Virtual_Memory* tmp_mem2 = mem2;
 	mem1 = sce_resolve_register_type(mem1);
 	mem2 = sce_resolve_register_type(mem2);
+
 	sce_resolve_builtin_register_type(mem1);
 	sce_resolve_builtin_register_type(mem2);
 	sce_vm_ope_min_t l_ = get_opeartor_process(mem1);
 	if (l_ == SCE_OPERATOR_ERROR) {
-		ctx_addition_using_failed(
-			*error_status,
+		access_vm_ctx_for_throw(ctx_addition_using_failed,
+			*ctx_,
 			run_value_type_str[mem1->sce_run_value.value_type]
 		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
 		return;
 	}
+
 	sce_vm_ope_min_t r_ = get_opeartor_process(mem2);
+	
 	if (l_ == SCE_OPERATOR_REFERENCE_ERROR || r_ == SCE_OPERATOR_REFERENCE_ERROR) {
-		ctx_addition_using_failed(
-			*error_status,
+		access_vm_ctx_for_throw(ctx_addition_using_failed,
+			*ctx_,
 			run_value_type_str[mem2->sce_run_value.value_type]
 		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
 		return;
 	}
 	if (r_ == SCE_OPERATOR_ERROR) {
-		ctx_addition_using_failed(
-			*error_status,
+		access_vm_ctx_for_throw(ctx_addition_using_failed,
+			*ctx_,
 			run_value_type_str[mem2->sce_run_value.value_type]
 		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
 		return;
 	}
 	if(l_ == SCE_OPERATOR_VECTOR){
-		if (!add_svr_left_vector3(error_status, mem1, mem2)) return;
+		if (!add_svr_left_vector3(mem1, mem2)){
+			access_vm_ctx_for_throw(ctx_added_together_failed,
+				*ctx_,
+				run_value_type_str[mem2->sce_run_value.value_type]
+			);
+		}
 		Sce_Vector3* vec =
         &access_svr_v3value(*mem1)->vec3;
 		/*
@@ -1366,27 +1288,61 @@ void add_svr_values(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* m
 		*/
 	} 
 	else if(r_ == SCE_OPERATOR_VECTOR){
-		if(!add_svr_right_vector3(error_status, mem1, mem2, heap_, size_)) return;
+		if(!add_svr_right_vector3(error_status, mem1, mem2, &access_vm_ctx_label_heaps_(*ctx_))) return;
+	}
+	else if(l_ == SCE_OPERATOR_OVERRIDE){
+		add_svr_operator_override(ctx_, mem1, mem2, inst_);
 	}
 	else if (l_ == SCE_OPERATOR_STRING) {
-		if (!add_svr_left_string(error_status, mem1, mem2)) return;
+		ctx_error_t rs_ = add_svr_left_string(mem1, mem2);
+		if(rs_ == -1){
+			access_vm_ctx_for_throw(ctx_added_together_failed,
+			*ctx_,
+			run_value_type_str[mem2->sce_run_value.value_type]
+			);
+		}
 	}
 	else if (r_ == SCE_OPERATOR_STRING) {
-		if(!add_svr_right_string(error_status, mem1, mem2, heap_, size_)) return;
+		ctx_error_t rs_= add_svr_right_string(error_status, mem1, mem2, heap_, size_);
+		if(rs_ == -1){
+			access_vm_ctx_for_throw(ctx_memory_allocation_failed,
+			*ctx_);
+		}
+		if(rs_ == -2){
+			access_vm_ctx_for_throw(ctx_added_together_failed,
+			*ctx_,
+			run_value_type_str[mem2->sce_run_value.value_type]
+			);
+		}
+			
 	}
 	else if (l_ == SCE_OPERATOR_STRENGTH && r_ == SCE_OPERATOR_STRENGTH) {
 		l_ = cmp_value_type(mem1, mem2);
+		ctx_error_t i=1;
 		switch (l_){
 		case 0:
-			if (!add_svr_same_type_num_value(error_status, mem1, mem2, heap_, size_)) return;
+			i = add_svr_same_type_num_value(mem1, mem2, heap_, size_);
+			if(i == -1){
+				access_vm_ctx_for_throw(
+				ctx_added_together_failed,				
+				*ctx_,
+				run_value_type_str[mem2->sce_run_value.value_type]
+				);
+			}
+			else if(i == -2){
+				access_vm_ctx_for_throw(
+				ctx_memory_allocation_failed,				
+				*ctx_
+				);
+			}
 			break;
 		case 1:
 
-			if (!add_svr_strength_value(error_status, mem1, mem1, mem2))return;
+			add_svr_strength_value(mem1, mem1, mem2);
 			break;
 		case 2:
 
-			if(!add_svr_strength_value(error_status, mem1, mem2, mem1))return;
+			add_svr_strength_value(mem1, mem2, mem1);
 			break;
 		default:
 			break;
@@ -1398,7 +1354,10 @@ void add_svr_values(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* m
 	
 }
 
-void sub_svr_values(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* mem1, Sce_Virtual_Register* mem2, Sce_Label_Context_Heap_Table ** heap_, size_t * size_) {
+void sub_svr_values(
+	Sce_Run_VM_Context* ctx_,
+	Sce_Binary_Machine_Instructions ** inst_,
+	Sce_VM_Context_Status* error_status, Sce_Virtual_Memory* mem1, Sce_Virtual_Register* mem2, Sce_Label_Context_Heap_Table ** heap_, size_t * size_) {
 	Sce_Virtual_Memory* tmp_mem2 = mem2;
 	
 	mem1 = sce_resolve_register_type(mem1);
@@ -1408,43 +1367,56 @@ void sub_svr_values(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* m
 	sce_vm_ope_min_t l_ = get_opeartor_process(mem1);
 	sce_vm_ope_min_t r_ = get_opeartor_process(mem2);
 	if (l_ == SCE_OPERATOR_STRING || r_ == SCE_OPERATOR_STRING || l_ == SCE_OPERATOR_ERROR || r_ == SCE_OPERATOR_ERROR) {
-		ctx_subtraction_using_failed(
-			*error_status,
+		access_vm_ctx_for_throw(
+		ctx_subtraction_using_failed,
+			*ctx_,
 			run_value_type_str[mem1->sce_run_value.value_type]
 		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
 		return;
 	}
 	if (l_ == SCE_OPERATOR_REFERENCE_ERROR || r_ == SCE_OPERATOR_REFERENCE_ERROR) {
-		ctx_subtraction_using_failed(
-			*error_status,
+		access_vm_ctx_for_throw(
+		ctx_subtraction_using_failed,
+			*ctx_,
 			run_value_type_str[mem1->sce_run_value.value_type]
 		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
 		return;
 	}
 	if(l_ == SCE_OPERATOR_VECTOR){
-		sub_svr_left_vector3(error_status, mem1, mem2);
+		sub_svr_left_vector3(error_status, mem1, mem2, &access_vm_ctx_label_heaps_(*ctx_));
 	}
 	else if(r_ == SCE_OPERATOR_VECTOR){
-		sub_svr_right_vector3(error_status, mem1, mem2, heap_, size_);
-		//printf("%f %f %f", 
-		//mem1->sce_run_value.v3value->vec3.x,
-		//mem1->sce_run_value.v3value->vec3.y,
-		//mem1->sce_run_value.v3value->vec3.z
-		//);
+		sub_svr_right_vector3(error_status, mem1, mem2, &access_vm_ctx_label_heaps_(*ctx_));
 	}
 	else if (l_ == SCE_OPERATOR_STRENGTH && r_ == SCE_OPERATOR_STRENGTH) {
 		l_ = cmp_value_type(mem1, mem2);
 		switch (l_) {
 		case 0:
-			if (!sub_svr_same_type_num_value(error_status, mem1, mem2)) return;
+			if (!sub_svr_same_type_num_value(mem1, mem2)) {
+				access_vm_ctx_for_throw(
+				ctx_subtracted_together_failed,
+				*ctx_,
+				run_value_type_str[mem1->sce_run_value.value_type]
+				);
+			}
 			break;
 		case 1:
-			if (!sub_svr_right_strength_value(error_status, mem1, mem1, mem2))return;
+			if (!sub_svr_right_strength_value(mem1, mem1, mem2)){
+				access_vm_ctx_for_throw(
+				ctx_subtracted_together_failed,
+				*ctx_,
+				run_value_type_str[mem2->sce_run_value.value_type]
+				);
+			}
 			break;
 		case 2:
-			if (!sub_svr_left_strength_value(error_status, mem1, mem2, mem1))return;
+			if (!sub_svr_left_strength_value(mem1, mem2, mem1)){
+				access_vm_ctx_for_throw(
+				ctx_subtracted_together_failed,
+				*ctx_,
+				run_value_type_str[mem1->sce_run_value.value_type]
+				);
+			}
 			break;
 		default:
 			break;
@@ -1457,7 +1429,10 @@ void sub_svr_values(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* m
 	
 }
 
-void mul_svr_values(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* mem1, Sce_Virtual_Register* mem2, Sce_Label_Context_Heap_Table ** heap_, size_t * size_) {
+void mul_svr_values(
+	Sce_Run_VM_Context* ctx_,
+	Sce_Binary_Machine_Instructions ** inst_,
+	Sce_VM_Context_Status* error_status, Sce_Virtual_Memory* mem1, Sce_Virtual_Register* mem2, Sce_Label_Context_Heap_Table ** heap_, size_t * size_) {
 	
 	Sce_Virtual_Memory* tmp_mem2 = mem2;
 	mem1 = sce_resolve_register_type(mem1);
@@ -1469,38 +1444,58 @@ void mul_svr_values(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* m
 	sce_vm_ope_min_t r_ = get_opeartor_process(mem2);
 	
 	if (l_ == SCE_OPERATOR_STRING || r_ == SCE_OPERATOR_STRING || l_ == SCE_OPERATOR_ERROR || r_ == SCE_OPERATOR_ERROR) {
-		ctx_multiplication_using_failed(
-			*error_status,
+			access_vm_ctx_for_throw(
+		ctx_multiplication_using_failed,
+			*ctx_,
 			run_value_type_str[mem1->sce_run_value.value_type]
 		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
 		return;
 	}
 	if (l_ == SCE_OPERATOR_REFERENCE_ERROR || r_ == SCE_OPERATOR_REFERENCE_ERROR) {
-		ctx_multiplication_using_failed(
-			*error_status,
+		access_vm_ctx_for_throw(
+		ctx_multiplication_using_failed,
+			*ctx_,
 			run_value_type_str[mem1->sce_run_value.value_type]
 		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
 		return;
 	}
 	if(l_ == SCE_OPERATOR_VECTOR){
-		mul_svr_left_vector3(error_status, mem1, mem2);
+		mul_svr_left_vector3(error_status, mem1, mem2, &access_vm_ctx_label_heaps_(*ctx_));
 	}
 	else if(r_ == SCE_OPERATOR_VECTOR){
-		mul_svr_right_vector3(error_status, mem1, mem2, heap_, size_);
+		mul_svr_right_vector3(error_status, mem1, mem2, &access_vm_ctx_label_heaps_(*ctx_));
 	}
 	else if (l_ == SCE_OPERATOR_STRENGTH && r_ == SCE_OPERATOR_STRENGTH) {
 		l_ = cmp_value_type(mem1, mem2);
 		switch (l_) {
 		case 0:
-			if (!mul_svr_same_type_num_value(error_status, mem1, mem2)) return;
+			if (!mul_svr_same_type_num_value(mem1, mem2)) {
+			access_vm_ctx_for_throw(
+				ctx_multiplied_together_failed,
+				*ctx_,
+				run_value_type_str[mem2->sce_run_value.value_type]
+				);
+			}
 			break;
 		case 1:
-			if (!mul_svr_strength_value(error_status, mem1, mem1, mem2))return;
+			if (!mul_svr_strength_value(mem1, mem1, mem2)){
+					access_vm_ctx_for_throw(
+				ctx_multiplied_together_failed,
+				*ctx_,
+				run_value_type_str[mem2->sce_run_value.value_type]
+				);
+			}
 			break;
 		case 2:
-			if (!mul_svr_strength_value(error_status, mem1, mem2, mem1))return;
+			if (!mul_svr_strength_value(mem1, mem2, mem1)){
+				
+					access_vm_ctx_for_throw(
+				ctx_multiplied_together_failed,
+				*ctx_,
+				run_value_type_str[mem1->sce_run_value.value_type]
+				);
+
+			}
 			break;
 		default:
 			break;
@@ -1513,7 +1508,9 @@ void mul_svr_values(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* m
 	
 }
 
-void div_svr_values(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* mem1, Sce_Virtual_Register* mem2, Sce_Label_Context_Heap_Table ** heap_, size_t * size_) {
+void div_svr_values(Sce_Run_VM_Context* ctx_,
+	Sce_Binary_Machine_Instructions ** inst_,
+	Sce_VM_Context_Status* error_status, Sce_Virtual_Memory* mem1, Sce_Virtual_Register* mem2, Sce_Label_Context_Heap_Table ** heap_, size_t * size_) {
 	Sce_Virtual_Memory* tmp_mem2 = mem2;
 	mem1 = sce_resolve_register_type(mem1);
 	mem2 = sce_resolve_register_type(mem2);
@@ -1523,47 +1520,65 @@ void div_svr_values(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* m
 	sce_vm_ope_min_t r_ = get_opeartor_process(mem2);
 	
 	if (l_ == SCE_OPERATOR_STRING || r_ == SCE_OPERATOR_STRING || l_ == SCE_OPERATOR_ERROR || r_ == SCE_OPERATOR_ERROR) {
-		ctx_division_using_failed(
-			*error_status,
+		access_vm_ctx_for_throw(
+			ctx_division_using_failed,
+			*ctx_,
 			run_value_type_str[mem1->sce_run_value.value_type]
 		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
 		return;
 	}
 	if (l_ == SCE_OPERATOR_REFERENCE_ERROR || r_ == SCE_OPERATOR_REFERENCE_ERROR) {
-		ctx_division_using_failed(
-			*error_status,
+		access_vm_ctx_for_throw(
+			ctx_division_using_failed,
+			*ctx_,
 			run_value_type_str[mem1->sce_run_value.value_type]
 		);
-		if (!error_status->error_str) error_status->error_vm_fallback_code = SCE_VM_FALLBACK_CODE;
 		return;
 	}
 	if(l_ == SCE_OPERATOR_VECTOR){
-		div_svr_left_vector3(error_status, mem1, mem2);
+		div_svr_left_vector3(error_status, mem1, mem2, &access_vm_ctx_label_heaps_(*ctx_));
 	}
 	else if(r_ == SCE_OPERATOR_VECTOR){
-		div_svr_right_vector3(error_status, mem1, mem2, heap_, size_);
+		div_svr_right_vector3(error_status, mem1, mem2, &access_vm_ctx_label_heaps_(*ctx_));
 	}
 	else if (l_ == SCE_OPERATOR_STRENGTH && r_ == SCE_OPERATOR_STRENGTH) {
-		
+		ctx_error_t res_ = 1;
 		l_ = cmp_value_type(mem1, mem2);
 		switch (l_) {
 		case 0:
 
-			if (!div_svr_same_type_num_value(error_status, mem1, mem2)) return;
+			res_ = div_svr_same_type_num_value(error_status, mem1, mem2);
 			break;
 		case 1:
 
-			if (!div_svr_right_strength_value(error_status, mem1, mem1, mem2))return;
+			res_ = div_svr_right_strength_value(mem1, mem1, mem2);
 			break;
 		case 2:
-
-			if (!div_svr_left_strength_value(error_status, mem1, mem2, mem1))return;
+			res_ = div_svr_left_strength_value(mem1, mem2, mem1);
 			break;
 		default:
 			break;
 		}
-
+		if(res_ == -1){
+			access_vm_ctx_for_throw(
+				ctx_divided_together_failed,
+				*ctx_,
+				run_value_type_str[mem2->sce_run_value.value_type]
+			);
+		}
+		if(res_ == -2){
+			access_vm_ctx_for_throw(
+				ctx_divided_together_failed,
+				*ctx_,
+				run_value_type_str[mem1->sce_run_value.value_type]
+			);
+		}
+		else if(res_ == -3){
+			access_vm_ctx_for_throw(
+			ctx_divided_zero_failed,
+				*ctx_
+			);
+		}
 	}
 	else {
 		assert(false);
@@ -1571,7 +1586,10 @@ void div_svr_values(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* m
 	
 }
 
-void mod_svr_values(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* mem1, Sce_Virtual_Register* mem2) {
+void mod_svr_values(
+	Sce_Run_VM_Context* ctx_,
+	Sce_Binary_Machine_Instructions ** inst_,
+	Sce_VM_Context_Status* error_status, Sce_Virtual_Memory* mem1, Sce_Virtual_Register* mem2) {
 	Sce_Virtual_Memory* tmp_mem2 = mem2;
 	mem1 = sce_resolve_register_type(mem1);
 	mem2 = sce_resolve_register_type(mem2);
@@ -1580,16 +1598,18 @@ void mod_svr_values(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* m
 	sce_vm_ope_min_t l_ = get_opeartor_process(mem1);
 	sce_vm_ope_min_t r_ = get_opeartor_process(mem2);
 	if (l_ == SCE_OPERATOR_STRING || r_ == SCE_OPERATOR_STRING || l_ == SCE_OPERATOR_ERROR || r_ == SCE_OPERATOR_ERROR) {
-		ctx_modulo_using_failed(
-			*error_status,
+		access_vm_ctx_for_throw(
+		ctx_modulo_using_failed,
+			*ctx_,
 			run_value_type_str[mem1->sce_run_value.value_type]
 		);
 		return;
 	}
 
 	if (l_ == SCE_OPERATOR_REFERENCE_ERROR || r_ == SCE_OPERATOR_REFERENCE_ERROR) {
-		ctx_modulo_using_failed(
-			*error_status,
+		access_vm_ctx_for_throw(
+		ctx_modulo_using_failed,
+			*ctx_,
 			run_value_type_str[mem1->sce_run_value.value_type]
 		);
 		return;
@@ -1597,28 +1617,50 @@ void mod_svr_values(Sce_Run_VM_Error_Status* error_status, Sce_Virtual_Memory* m
 	if (
 		is_svr_value_type(*mem1, E_Sce_Run_Float_Value) || is_svr_value_type(*mem1, E_Sce_Run_Double_Value) ||
 		is_svr_value_type(*mem2, E_Sce_Run_Double_Value) || is_svr_value_type(*mem2, E_Sce_Run_Float_Value)) {
-
-		ctx_modulo_integer_failed(
-			*error_status
+		access_vm_ctx_for_throw(
+		ctx_modulo_integer_failed,
+			*ctx_
 		);
 		return;
 
 	}
 	else{
 		l_ = cmp_value_type(mem1, mem2);
+		ctx_error_t i = 1;
 		switch (l_) {
 		case 0:
-			if (!mod_svr_same_type_num_value(error_status, mem1, mem2)) return;
+			i = mod_svr_same_type_num_value(mem1, mem2);
 			break;
 		case 1:
-			if (!mod_svr_right_strength_value(error_status, mem1, mem1, mem2))return;
+			i = mod_svr_right_strength_value(mem1, mem1, mem2);
 			break;
 		case 2:
-			if (!mod_svr_left_strength_value(error_status, mem1, mem2, mem1))return;
+			i = mod_svr_left_strength_value(mem1, mem2, mem1);
 			break;
 		default:
 			assert(false);
 			break;
+		}
+		if(i == -1){
+			access_vm_ctx_for_throw(
+			ctx_modulo_together_failed,
+			*ctx_,
+			run_value_type_str[mem2->sce_run_value.value_type]
+			);
+		}
+		if(i == -2){
+			
+			access_vm_ctx_for_throw(
+			ctx_modulo_together_failed,
+			*ctx_,
+			run_value_type_str[mem1->sce_run_value.value_type]
+			);
+		}
+		else{
+			access_vm_ctx_for_throw(
+			ctx_modulo_zero_failed,
+			*ctx_
+			);
 		}
 	}
 }
@@ -1628,7 +1670,9 @@ static void div_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Ma
 	Sce_Virtual_Register* svr2 =
 		get_svr(sce_vm_context, sce_inst->ope2);
 	div_svr_values(
-		&sce_vm_context->vm_error_status,
+		sce_vm_context,
+		NULL,
+		&acs_ctx_to_ctx_status(*sce_vm_context),
 		svr1, svr2,
 		&access_vm_ctx_label_heap_(*sce_vm_context), &access_vm_ctx_label_heaps_(*sce_vm_context).size_
 
@@ -1642,23 +1686,26 @@ static void mul_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Ma
 	Sce_Virtual_Register* svr2 =
 		get_svr(sce_vm_context, sce_inst->ope2);
 	mul_svr_values(
-		&sce_vm_context->vm_error_status,
+		sce_vm_context,
+		NULL,
+		&acs_ctx_to_ctx_status(*sce_vm_context),
 		svr1, svr2,
 		&access_vm_ctx_label_heap_(*sce_vm_context), &access_vm_ctx_label_heaps_(*sce_vm_context).size_
 
 	);
 
 }
-static void add_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Machine_Instructions* sce_inst) {
+static void add_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Machine_Instructions** sce_inst) {
 	
 	Sce_Virtual_Register* svr1 =
-		get_svr(sce_vm_context, sce_inst->ope1);
+		get_svr(sce_vm_context, (*sce_inst)->ope1);
 	Sce_Virtual_Register* svr2 =
-		get_svr(sce_vm_context, sce_inst->ope2);
+		get_svr(sce_vm_context, (*sce_inst)->ope2);
 	add_svr_values(
-		&sce_vm_context->vm_error_status,
-		svr1, svr2,
-		&access_vm_ctx_label_heap_(*sce_vm_context), &access_vm_ctx_label_heaps_(*sce_vm_context).size_
+		sce_vm_context,
+		sce_inst,
+		&acs_ctx_to_ctx_status(*sce_vm_context),
+		svr1, svr2
 	);
 
 }
@@ -1669,7 +1716,9 @@ static void sub_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Ma
 	Sce_Virtual_Register* svr2 =
 		get_svr(sce_vm_context, sce_inst->ope2);
 	sub_svr_values(
-		&sce_vm_context->vm_error_status,
+		sce_vm_context,
+		NULL,
+		&acs_ctx_to_ctx_status(*sce_vm_context),
 		svr1, svr2,
 		&access_vm_ctx_label_heap_(*sce_vm_context), &access_vm_ctx_label_heaps_(*sce_vm_context).size_
 	);
@@ -1681,8 +1730,11 @@ static void mod_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Ma
 		get_svr(sce_vm_context, sce_inst->ope1);
 	Sce_Virtual_Register* svr2 =
 		get_svr(sce_vm_context, sce_inst->ope2);
+		
 	mod_svr_values(
-		&sce_vm_context->vm_error_status,
+		sce_vm_context,
+		NULL,
+		&acs_ctx_to_ctx_status(*sce_vm_context),
 		svr1, svr2
 	);
 

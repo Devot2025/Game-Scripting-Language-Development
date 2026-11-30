@@ -4,7 +4,7 @@
 sce_dl_strap sce_built_in_basic_define(sin){
         
     if (SQRT_DEFINE_ARGS != argc) {
-        ctx_function_argc_failed(*dst_, "sqrt", argc,	SQRT_DEFINE_ARGS);
+        ctx_function_argc_failed(*dst_, dst_->vm_error_status.throw_reg_, heap_, "sqrt", argc,	SQRT_DEFINE_ARGS);
         return;
     }
     Sce_Virtual_Register * svr1 = (svrs_access_begin(svrs) + 1);
@@ -31,7 +31,7 @@ sce_dl_strap sce_built_in_basic_define(sin){
         ret_ = (double)access_svr_fvalue(*svr1);
         break;
     default:
-        calc_numeric_type_failed(*dst_, run_value_type_str[svr1->sce_run_value.value_type]);
+        calc_numeric_type_failed(*dst_,  dst_->vm_error_status.throw_reg_, heap_,run_value_type_str[svr1->sce_run_value.value_type]);
         return;
     }
     ret_ = sin(ret_);
@@ -40,7 +40,7 @@ sce_dl_strap sce_built_in_basic_define(sin){
 sce_dl_strap sce_built_in_basic_define(cos){
         
     if (SQRT_DEFINE_ARGS != argc) {
-        ctx_function_argc_failed(*dst_, "sqrt", argc,	SQRT_DEFINE_ARGS);
+        ctx_function_argc_failed(*dst_,  dst_->vm_error_status.throw_reg_, heap_,"sqrt", argc,	SQRT_DEFINE_ARGS);
         return;
     }
     Sce_Virtual_Register * svr1 = (svrs_access_begin(svrs) + 1);
@@ -67,7 +67,7 @@ sce_dl_strap sce_built_in_basic_define(cos){
         ret_ = (double)access_svr_fvalue(*svr1);
         break;
     default:
-        calc_numeric_type_failed(*dst_, run_value_type_str[svr1->sce_run_value.value_type]);
+        calc_numeric_type_failed(*dst_, dst_->vm_error_status.throw_reg_, heap_,run_value_type_str[svr1->sce_run_value.value_type]);
         return;
     }
     ret_ = cos(ret_);
@@ -75,7 +75,7 @@ sce_dl_strap sce_built_in_basic_define(cos){
 }
 sce_dl_strap sce_built_in_basic_define(tan){
     if (SQRT_DEFINE_ARGS != argc) {
-        ctx_function_argc_failed(*dst_, "sqrt", argc,	SQRT_DEFINE_ARGS);
+        ctx_function_argc_failed(*dst_, dst_->vm_error_status.throw_reg_, heap_,"sqrt", argc,	SQRT_DEFINE_ARGS);
         return;
     }
     Sce_Virtual_Register * svr1 = (svrs_access_begin(svrs) + 1);
@@ -102,7 +102,7 @@ sce_dl_strap sce_built_in_basic_define(tan){
         ret_ = (double)access_svr_fvalue(*svr1);
         break;
     default:
-        calc_numeric_type_failed(*dst_, run_value_type_str[svr1->sce_run_value.value_type]);
+        calc_numeric_type_failed(*dst_, dst_->vm_error_status.throw_reg_, heap_,run_value_type_str[svr1->sce_run_value.value_type]);
         return;
     }
     ret_ = tan(ret_);
@@ -111,7 +111,7 @@ sce_dl_strap sce_built_in_basic_define(tan){
 sce_dl_strap sce_built_in_basic_define(exp){
         
     if (SQRT_DEFINE_ARGS != argc) {
-        ctx_function_argc_failed(*dst_, "sqrt", argc,	SQRT_DEFINE_ARGS);
+        ctx_function_argc_failed(*dst_,dst_->vm_error_status.throw_reg_, heap_, "sqrt", argc,	SQRT_DEFINE_ARGS);
         return;
     }
     Sce_Virtual_Register * svr1 = (svrs_access_begin(svrs) + 1);
@@ -138,7 +138,7 @@ sce_dl_strap sce_built_in_basic_define(exp){
         ret_ = (double)access_svr_fvalue(*svr1);
         break;
     default:
-        calc_numeric_type_failed(*dst_, run_value_type_str[svr1->sce_run_value.value_type]);
+        calc_numeric_type_failed(*dst_, dst_->vm_error_status.throw_reg_, heap_,run_value_type_str[svr1->sce_run_value.value_type]);
         return;
     }
     ret_ = exp(ret_);
@@ -147,7 +147,7 @@ sce_dl_strap sce_built_in_basic_define(exp){
 sce_dl_strap sce_built_in_basic_define(){
         
     if (SQRT_DEFINE_ARGS != argc) {
-        ctx_function_argc_failed(*dst_, "sqrt", argc,	SQRT_DEFINE_ARGS);
+        ctx_function_argc_failed(*dst_, dst_->vm_error_status.throw_reg_, heap_,"sqrt", argc,	SQRT_DEFINE_ARGS);
         return;
     }
     Sce_Virtual_Register * svr1 = (svrs_access_begin(svrs) + 1);
@@ -174,7 +174,7 @@ sce_dl_strap sce_built_in_basic_define(){
         ret_ = (double)access_svr_fvalue(*svr1);
         break;
     default:
-        calc_numeric_type_failed(*dst_, run_value_type_str[svr1->sce_run_value.value_type]);
+        calc_numeric_type_failed(*dst_, dst_->vm_error_status.throw_reg_, heap_,run_value_type_str[svr1->sce_run_value.value_type]);
         return;
     }
     ret_ = cos(ret_);
@@ -185,7 +185,7 @@ sce_dl_strap sce_built_in_basic_define(sqrt){
     //printf("BUILTIN FUNCTION\n");
 
     if (SQRT_DEFINE_ARGS != argc) {
-	    ctx_function_argc_failed(*dst_, "sqrt", argc,	SQRT_DEFINE_ARGS);
+	    ctx_function_argc_failed(*dst_, dst_->vm_error_status.throw_reg_, heap_,"sqrt", argc,	SQRT_DEFINE_ARGS);
 	    return;
     }
 
@@ -214,7 +214,7 @@ sce_dl_strap sce_built_in_basic_define(sqrt){
         break;
         
     default:
-        calc_numeric_type_failed(*dst_, run_value_type_str[svr1->sce_run_value.value_type]);
+        calc_numeric_type_failed(*dst_,dst_->vm_error_status.throw_reg_, heap_, run_value_type_str[svr1->sce_run_value.value_type]);
         return;
     }
     ret_ = sqrt(ret_);

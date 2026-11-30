@@ -118,19 +118,11 @@ typedef struct Sce_Binary_Section {
 }Sce_Binary_Section;
 #define access_inst_const_type(type_, c_byte_, inst_) (type_*)(c_byte_ + (inst_).ope2) 
 #define access_inst_vrt_type(c_byte___, inst___)  access_inst_const_virtual_value((inst___).ope2, c_byte___)
-//*access_inst_const_type(uint32_t, c_byte_, inst_)
 #define access_inst_bol_type(c_byte___, inst___)  *access_inst_const_type(bool, c_byte___, inst___)
-//access_inst_const_bool_value((inst___).ope2, c_byte___)
-//*access_inst_const_type(bool, c_byte_, inst_)
 #define access_inst_chr_type(c_byte___, inst___) *access_inst_const_type(uint8_t, c_byte___, inst___)
-//access_inst_const_char_value((inst___).ope2, c_byte___)
-//*access_inst_const_type(uint8_t, c_byte_, inst_)
 #define access_inst_int_type(c_byte___, inst___)  access_inst_const_int_value((inst___).ope2, c_byte___)
-//*access_inst_const_type(int64_t, c_byte_, inst_)
 #define access_inst_flt_type(c_byte___, inst___)  access_inst_const_float_value((inst___).ope2, c_byte___)
-//*access_inst_const_type(float, c_byte_, inst_)
 #define access_inst_dbl_type(c_byte___, inst___)  access_inst_const_double_value((inst___).ope2, c_byte___)
-//*access_inst_const_type(double, c_byte_, inst_)
 #define access_inst_str_type(c_byte___, inst___)  access_inst_const_type(uint8_t, c_byte___, inst___)
 
 #define SCE_VIRTUAL_REGISTER_MAX SCE_SUPPORT_SIZE
@@ -193,22 +185,6 @@ static const char access_member_error[] = "Error : expect to ';'.";
 #define START_LABEL_PREFIX_SIZE sizeof(start_label) - 1
 #define MAIN_LABEL_PREFIX_SIZE sizeof(main_label) - 1
 #define END_LABEL_PREFIX_SIZE sizeof(end_label) - 1
-/**
- * 1,2,3
- * sys, stdout, str1
- * sys, stdout, str1, bin
-*/
-/**
- * stdin.in = 1;
- * stdin.in = 1;
- * 
- * i = read(fp, FLT4バイト読み取り);
- * i = read(fp, ALL最大値とEOFを読み取る);
- * バイナリの場合
- * 文字の場合
- * 一行ずつ読み取る
- * 
-*/
 #define system_call_write_args_min__ 3
 #define system_call_write_args_max__ 3
 #define system_call_read_args__ 3

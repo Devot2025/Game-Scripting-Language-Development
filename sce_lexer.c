@@ -35,6 +35,7 @@ const Sce_Lexer_Token_Definition sce_lexer_reserved_token_matrix[] = {
 	{ "ope", E_Sce_Lexer_Keyword },
 	{ "false", E_Sce_Lexer_Bool_Literal },
 	{ "true", E_Sce_Lexer_Bool_Literal },
+	{ "__bytecode__", E_Sce_Lexer_Keyword },
 	{ NULL, E_Sce_Lexer_NULL }
 };
 
@@ -285,13 +286,6 @@ bool split_test_operator_sce_token(const uint8_t sce_byte__, Sce_Lexer_Token_Lis
 }
 bool split_operator_sce_token(const uint8_t sce_byte__, Sce_Lexer_Token_Lists* sce_lexer_token_lists, Sce_Lexer_Mode* now_mode__, U8_String_Buffers* stack_buffers, const Sce_Lexer_Source_Position* source_position) {
 	append_u8_byte_u8_string_buffer(stack_buffers, sce_byte__);
-	/**
-	 * lexerでの段階で<3>を、[3]を型として解析することは配列などと競合する可能性がある
-	 * 他の記号を解析に使う?->parserで解析に戻す
-	 * もしくはvecなどの文字を使うなどがあるにはあるが
-	 * もしくは<>(3, 1,1,1);にする->オーバーロードがしにくい?
-	 * 
-	*/
 	bool is_two_byte__ = false;
 	for (const char* const* operator_text = sce_lexer_two_byte_operator_matrix;
 		*operator_text;
@@ -401,7 +395,7 @@ void split_doll_string_sce_token(uint8_t sce_byte__, Sce_Lexer_Mode* now_mode__,
 }
 bool split_next_string_sce_token(uint8_t sce_byte__, Sce_Lexer_Token_Lists* sce_lexer_token_lists, Sce_Lexer_Mode* now_mode__, U8_String_Buffers* stack_buffers, const Sce_Lexer_Source_Position* source_position) {
 	if (sce_byte__ == '\"') *now_mode__ = E_Sce_Lexer_Start_String_Mode;
-	else if (sce_byte__ != '\n') {
+	else if (sce_byte__ != '\n' && sce_byte__ != '\r' && sce_byte__ != '\b' && sce_byte__ != '\t' && sce_byte__ !=  ' ') {
 		if (stack_buffers->index__ == 0) append_u8_byte_u8_string_buffer(stack_buffers, '\0');
 		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_Str_Literal, source_position);
 		*now_mode__ = E_Sce_Lexer_Normal_Mode;
@@ -409,6 +403,7 @@ bool split_next_string_sce_token(uint8_t sce_byte__, Sce_Lexer_Token_Lists* sce_
 	}
 	return false;
 }
+
 void split_comment_sce_token(uint8_t sce_byte__, Sce_Lexer_Mode* now_mode__) {
 	if (sce_byte__ == ':') *now_mode__ = E_Sce_Multi_Line_Comment_Start_Mode;
 	else *now_mode__ = E_Sce_Line_Comment_Mode;

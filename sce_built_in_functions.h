@@ -9,7 +9,7 @@
 
 
 #define sce_built_in_prefix(func_name) sce_##func_name
-#define sce_built_in_basic_define(func_name) void sce_built_in_prefix(func_name)(uint32_t argc, Sce_Virtual_Register* svrs, struct Sce_Context_Heap_Table * heap_,Sce_Run_VM_Error_Status* dst_)
+#define sce_built_in_basic_define(func_name) void sce_built_in_prefix(func_name)(uint32_t argc, Sce_Virtual_Register* svrs, struct Sce_Context_Heap_Table * heap_,Sce_VM_Context_Status* dst_)
 #define SCE_DMP_DEVELOPMENT_VM_SERIOUS_ERROR(fptr1_)\
 do{\
 fwrite("The sce VM has serious error!.", 1, 31, fptr1_);\

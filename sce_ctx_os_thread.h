@@ -83,7 +83,7 @@ static Sce_VM_OS_Thread * new_sce_os_thread(Sce_VM_Context_Thread * th_, Sce_Run
 static void sce_vm_thread_vm_ctx_delete(Sce_VM_OS_Thread * th_){
     s_free(th_->ctx_.sce_stack_.stack_mem_);
 	delete_sce_run_heap(&th_->ctx_.c_heap);
-    Sce_VM_Label_Table_Context * st_ = th_->ctx_.label_context_;
+    Sce_VM_Label_Table_Context * st_ = acs_ctx_to_ctx_status(th_->ctx_).label_context_;
     while(st_){
         Sce_VM_Label_Table_Context * st1_ = st_->next_;
         s_free(st_);

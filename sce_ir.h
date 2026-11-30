@@ -19,9 +19,7 @@ typedef struct Object_Name_Chain {
 	union{
 		uint32_t local_stack_id;
 		uint32_t overload;
-		/* data */
 	};
-	
 }Object_Name_Chain;
 
 
@@ -150,8 +148,6 @@ sce_si_strap bool delete_sce_local_test_virtual_registers(Sce_Create_Binary_Mach
 	return sce_bm_data->sv_registers;
 }
 
-	
-
 sce_si_strap void reset_sce_virtual_register(Sce_Create_Binary_Machine_Code_Data* sce_bm_data) {
 	if (SCE_VIRTUAL_GENERAL_REGISTER_MAX < sce_bm_data->sv_registers &&
 		sce_bm_data->state_register_max_chain->max_registers < sce_bm_data->sv_registers - SCE_VIRTUAL_GENERAL_REGISTER_MAX)
@@ -162,7 +158,10 @@ sce_si_strap void reset_sce_virtual_register(Sce_Create_Binary_Machine_Code_Data
 sce_si_strap void set_sce_virtual_register(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, uint32_t idx) {
 	sce_bm_data->sv_registers = idx;
 }
+size_t append_new_const_data(Sce_Section_Const_Lists * lists, void * buf, size_t size);
+Sce_Binary_Machine_Instructions construct_sce_bmi(uint32_t ope1id, uint32_t ope2id, Sce_Binary_Instruction inst) ;
 Sce_Binary_Section sce_start_build_binary_run_code(bool * is_error, Sce_Ast_Node* left);
+void chain_sce_bmi_value_of_create_bm(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Binary_Machine_Instructions sce_bmi) ;
 void delete_sce_binary_instructions(Sce_Binary_Section* instructions);
 void build_sce_binary_run_code_module(Sce_Create_Binary_Machine_Code_Data* sce_bm_data);
 int build_sce_binary_run_code_toplevel_statement(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast);

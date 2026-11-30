@@ -72,7 +72,9 @@ int main(int argc, char** argv) {
 	putchar('\n');
 	Sce_VM_Context vm_context;
 	start_sce_vm_context(&vm_context, ir);
+
 	do{
+
 		run_sce_vm_context(&vm_context.ctx_, (const uint8_t*)event_name);
 		int i;
 		printf("\n\nend(True : False, 1 : 0) => ");
@@ -80,7 +82,7 @@ int main(int argc, char** argv) {
 		if(i) break;
 		sce_rflush(stdin);
 	}while(1);
-	bool runtime_error = vm_context.ctx_.vm_error_status.error_str != NULL;
+	bool runtime_error = vm_context.ctx_.ctx_status.vm_error_status.error_str != NULL;
 	create_bc_file(&ir, "test.scb");
 	delete_sce_binary_instructions(&ir);
 	run_vm_context_symbol(&vm_context.ctx_);

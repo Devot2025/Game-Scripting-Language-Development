@@ -34,10 +34,10 @@ static ctx_error_t access_array_list_members_function(Sce_Const_Member_Access **
 void sce_access_array(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* sce_inst) ;
 void sce_array_size(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* sce_inst);
 
-void sce_built_in_prefix(sum)(uint32_t argc, Sce_Virtual_Register* svrs, struct Sce_Context_Heap_Table * heap_, Sce_Run_VM_Error_Status* dst_);
-void sce_built_in_prefix(size)(uint32_t argc, Sce_Virtual_Register* svrs, struct Sce_Context_Heap_Table * heap_, Sce_Run_VM_Error_Status* dst_);
-void sce_built_in_prefix(append)(uint32_t argc, Sce_Virtual_Register* svrs, struct Sce_Context_Heap_Table * heap_, Sce_Run_VM_Error_Status* dst_);
-void sce_built_in_prefix(remove)(uint32_t argc, Sce_Virtual_Register* svrs, struct Sce_Context_Heap_Table * heap_, Sce_Run_VM_Error_Status* dst_);
+void sce_built_in_prefix(sum)(uint32_t argc, Sce_Virtual_Register* svrs, struct Sce_Context_Heap_Table * heap_, Sce_VM_Context_Status* dst_);
+void sce_built_in_prefix(size)(uint32_t argc, Sce_Virtual_Register* svrs, struct Sce_Context_Heap_Table * heap_, Sce_VM_Context_Status* dst_);
+void sce_built_in_prefix(append)(uint32_t argc, Sce_Virtual_Register* svrs, struct Sce_Context_Heap_Table * heap_, Sce_VM_Context_Status* dst_);
+void sce_built_in_prefix(remove)(uint32_t argc, Sce_Virtual_Register* svrs, struct Sce_Context_Heap_Table * heap_, Sce_VM_Context_Status* dst_);
 
 static Sce_Built_In_Label array_class_built_in_address[] = {
 	{.label_address = sce_size, .label_name = "size"},

@@ -23,7 +23,8 @@ static Sce_FILE get_svr_file_object(Sce_Virtual_Register* svr, ctx_error_t* erro
 
 static void set_vm_context_svr_file(Sce_Run_VM_Context* vm_context, FILE* fp) {
 	if(!set_new_heap_memory_table(&access_vm_ctx_label_heap_(*vm_context), &access_vm_ctx_label_heaps_(*vm_context).size_, fp, E_Sce_Run_File_Obj_Value))
-	ctx_memory_allocation_failed(vm_context->vm_error_status);
+	access_vm_ctx_for_throw(ctx_memory_allocation_failed,
+			*vm_context);
 }
 static int sce_separator_read(uint8_t * buf, size_t size_, bool *error_check_) {
 	if(size_ == 1){
@@ -95,21 +96,23 @@ static void sce_system_call_open_process(Sce_Run_VM_Context* vm_context) {
 	Sce_FILE fp = sce_system_call_open(args1, &open_check);
 	switch (open_check){
 	case OPEN_CHECK_ARGC1_VALUE:
-		file_value_value_failed(
-			vm_context->vm_error_status,
+		access_vm_ctx_for_throw(
+			file_value_value_failed,
+			*vm_context,
 			access_svr_ivalue(*args1)
 		);
 		break;
 	case OPEN_CHECK_ARGC1_TYPE:
 		args1 = sce_resolve_register_type(args1);
-		ctx_argc_type_failed(
-			vm_context->vm_error_status, 1,
+		
+		access_vm_ctx_for_throw(ctx_argc_type_failed,
+			*vm_context, 1,
 			run_value_type_str[E_Sce_Run_Int_Value],
 			run_value_type_str[args1->sce_run_value.value_type]);
 		break;
 	case OPEN_CHECK_PROCESS:
 		if(new_file_ptr(&access_vm_ctx_svr(*vm_context, SCE_VIRTUAL_REGISTER_RETURN), vm_context->c_heap.h_table_, fp) < 0) 
-			ctx_memory_allocation_failed(vm_context->vm_error_status);
+			access_vm_ctx_for_throw(ctx_memory_allocation_failed, *vm_context);
 		break;
 	default:
 		assert(false);
@@ -123,8 +126,8 @@ static void sce_system_call_open_usr_process(Sce_Run_VM_Context* vm_context) {
 	Sce_FILE fp = sce_system_call_usr_open(args1, &open_check);
 	switch (open_check){
 		case OPEN_CHECK_ARGC1_TYPE:
-			ctx_argc_type_failed(
-				vm_context->vm_error_status,
+		access_vm_ctx_for_throw(ctx_argc_type_failed,
+				*vm_context,
 				1,
 				run_value_type_str[E_Sce_Run_String_Value],
 				run_value_type_str[args1->sce_run_value.value_type]
@@ -132,8 +135,8 @@ static void sce_system_call_open_usr_process(Sce_Run_VM_Context* vm_context) {
 			break;
 		case OPEN_CHECK_ARGC2_TYPE:
 			args1 = sce_resolve_register_type((args1 + 1));
-			ctx_argc_type_failed(
-				vm_context->vm_error_status,
+			access_vm_ctx_for_throw(ctx_argc_type_failed,
+				*vm_context,
 				2,
 				run_value_type_str[E_Sce_Run_String_Value],
 				run_value_type_str[args1->sce_run_value.value_type]
@@ -141,11 +144,13 @@ static void sce_system_call_open_usr_process(Sce_Run_VM_Context* vm_context) {
 			break;
 		case OPEN_CHECK_PROCESS:
 			if(!fp.fp) {
-				test_foo_failed(vm_context->vm_error_status);
+				access_vm_ctx_for_throw(test_foo_failed, *vm_context);
+
 			}
 			else {
 				if(new_file_ptr(&access_vm_ctx_svr(*vm_context, SCE_VIRTUAL_REGISTER_RETURN), vm_context->c_heap.h_table_, fp) < 0) 
-				ctx_memory_allocation_failed(vm_context->vm_error_status);
+				access_vm_ctx_for_throw(ctx_memory_allocation_failed, *vm_context);
+
 			}
 		break;
 		default:
@@ -155,8 +160,8 @@ static void sce_system_call_open_usr_process(Sce_Run_VM_Context* vm_context) {
 
 static void sce_system_call_open_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* sce_inst){
 	if (sce_inst->ope1 < system_call_open_args_min__ || system_call_open_args_max__ < sce_inst->ope1) {
-		system_call_overload_found_failed(
-			vm_context->vm_error_status,
+		access_vm_ctx_for_throw(system_call_overload_found_failed,
+			*vm_context,
 			"'open' ",
 			system_call_open_args_min__,
 			system_call_open_args_max__,
@@ -169,8 +174,8 @@ static void sce_system_call_open_basic(Sce_Run_VM_Context* vm_context, Sce_Binar
 }
 static void system_call_write_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* sce_inst){
 	if (sce_inst->ope1 < system_call_write_args_min__ || system_call_write_args_max__ < sce_inst->ope1) {
-		system_call_overload_found_failed(
-			vm_context->vm_error_status,
+		access_vm_ctx_for_throw(system_call_overload_found_failed,
+			*vm_context,
 			"'write' ",
 			system_call_write_args_min__,
 			system_call_write_args_max__,
@@ -204,8 +209,8 @@ static void system_call_write_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_M
 	ctx_error_t check_ = 0;
 	Sce_FILE arg_file_obj = get_svr_file_object(args1, &check_);
 	if (check_ < 0) {
-		ctx_argc_type_failed(
-			vm_context->vm_error_status,
+			access_vm_ctx_for_throw(ctx_argc_type_failed,
+			*vm_context,
 			2,
 			run_value_type_str[E_Sce_Run_File_Obj_Value],
 			run_value_type_str[args1->sce_run_value.value_type]
@@ -213,8 +218,8 @@ static void system_call_write_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_M
 		return;
 	}
 	if (!arg_file_obj.fp) {
-		ctx_heap_null_found_failed(
-			vm_context->vm_error_status,
+		access_vm_ctx_for_throw(ctx_heap_null_found_failed,
+			*vm_context,
 			run_value_type_str[E_Sce_Run_File_Obj_Value]
 		);
 		return;
@@ -228,7 +233,9 @@ static void system_call_write_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_M
 		
 		if (!arg_buf) {
 			args2 = sce_resolve_register_type(args2);
-			invalid_out_value_failed(vm_context->vm_error_status, run_value_type_str[args2->sce_run_value.value_type]);
+			access_vm_ctx_for_throw(invalid_out_value_failed,
+			*vm_context,
+			run_value_type_str[args2->sce_run_value.value_type]);
 		}
 		else res = SYSTEM_CALL_WRITE__(arg_file_obj.fp, uint8_t, arg_buf, size_);
 		if (!is_ref) s_free(arg_buf);
@@ -259,8 +266,8 @@ static void system_call_write_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_M
 		break;
 		default:
 			args2 = sce_resolve_register_type(args2);
-			invalid_out_value_failed(
-			vm_context->vm_error_status,
+			access_vm_ctx_for_throw(invalid_out_value_failed,
+			*vm_context,
 			run_value_type_str[args2->sce_run_value.value_type]
 			);
 			return;
@@ -272,8 +279,8 @@ static void system_call_write_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_M
 }
 static void system_call_close_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* sce_inst){
 	if (sce_inst->ope1 != system_call_close_args__) {
-		system_call_overload_found_failed(
-			vm_context->vm_error_status,
+		access_vm_ctx_for_throw(system_call_overload_found_failed,
+			*vm_context,
 			"'close' ",
 			system_call_close_args__,
 			system_call_close_args__,
@@ -288,8 +295,8 @@ static void system_call_close_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_M
 	ctx_error_t check_ = 0;
 	Sce_FILE arg_file_obj = get_svr_file_object(args1, &check_);
 	if (check_ < 0) {
-		ctx_argc_type_failed(
-			vm_context->vm_error_status,
+			access_vm_ctx_for_throw(ctx_argc_type_failed,
+			*vm_context,
 			2,
 			run_value_type_str[E_Sce_Run_File_Obj_Value],
 			run_value_type_str[args1->sce_run_value.value_type]
@@ -305,8 +312,8 @@ static void system_call_close_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_M
 }
 static void system_call_thread_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* sce_inst){
 	if (sce_inst->ope1 != system_call_thread_args__) {
-		system_call_overload_found_failed(
-			vm_context->vm_error_status,
+		access_vm_ctx_for_throw(system_call_overload_found_failed,
+			*vm_context,
 			"'thread' ",
 			system_call_thread_args__,
 			system_call_thread_args__,
@@ -316,8 +323,8 @@ static void system_call_thread_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_
 	}
 	Sce_Virtual_Register * svr1 = get_svr(vm_context, 2);
 	if(!is_svr_type(svr1, E_Sce_Run_Function_Object_Value)){
-		ctx_value_type_failed(vm_context->vm_error_status, run_value_type_str[svr1->sce_run_value.value_type]);
-			return;
+		access_vm_ctx_for_throw(ctx_value_type_failed, *vm_context, run_value_type_str[svr1->sce_run_value.value_type]);
+		return;
 	}
 	void * st_ = access_svr_ffvalue(*svr1)->rv.nvalue;
 	void * lt_ = access_svr_ffvalue(*svr1)->lvalue;
@@ -337,13 +344,14 @@ static void system_call_thread_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_
 	case E_Sce_Run_String_Value:
 		break;
 	default:
-		ctx_value_type_failed(vm_context->vm_error_status, run_value_type_str[access_svr_ffvalue(*svr1)->type]);
+		access_vm_ctx_for_throw(ctx_value_type_failed, *vm_context, run_value_type_str[access_svr_ffvalue(*svr1)->type]);
+
 	}
 }
 static void system_call_os_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* sce_inst){
 	if (sce_inst->ope1 != system_call_os_args__) {
-		system_call_overload_found_failed(
-			vm_context->vm_error_status,
+		access_vm_ctx_for_throw(system_call_overload_found_failed,
+			*vm_context,
 			"'os' ",
 			system_call_os_args__,
 			system_call_os_args__,
@@ -360,8 +368,8 @@ static void system_call_os_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_Mach
 }
 static void system_call_rflush_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* sce_inst){
 	if (sce_inst->ope1 != system_call_rflush_args__) {
-			system_call_overload_found_failed(
-				vm_context->vm_error_status,
+			access_vm_ctx_for_throw(system_call_overload_found_failed,
+			*vm_context,
 				"'rflush' ",
 				system_call_rflush_args__,
 				system_call_rflush_args__,
@@ -373,16 +381,17 @@ static void system_call_rflush_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_
 			get_svr(vm_context, 2);
 		args1= sce_resolve_register_type(args1);
 	if(!is_svr_type(args1, E_Sce_Run_File_Obj_Value)){
-			ctx_argc_type_failed(
-				vm_context->vm_error_status,
+		access_vm_ctx_for_throw(
+			ctx_argc_type_failed,
+				*vm_context,
 				2,
 				run_value_type_str[E_Sce_Run_File_Obj_Value],
 				run_value_type_str[args1->sce_run_value.value_type]
 			);
 	}	
 	if (!access_svr_fovalue(*args1)->sf.fp) {
-			ctx_heap_null_found_failed(
-				vm_context->vm_error_status,
+		access_vm_ctx_for_throw(ctx_heap_null_found_failed,
+			*vm_context,
 				run_value_type_str[E_Sce_Run_File_Obj_Value]
 		);
 		return;
@@ -392,8 +401,8 @@ static void system_call_rflush_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_
 }
 static void system_call_wflush_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* sce_inst){
 	if (sce_inst->ope1 != system_call_wflush_args__) {
-		system_call_overload_found_failed(
-			vm_context->vm_error_status,
+		access_vm_ctx_for_throw(system_call_overload_found_failed,
+			*vm_context,
 			"'wflush' ",
 			system_call_wflush_args__,
 			system_call_wflush_args__,
@@ -405,17 +414,18 @@ static void system_call_wflush_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_
 		get_svr(vm_context, 2);
 	args1= sce_resolve_register_type(args1);
 	if(!is_svr_type(args1, E_Sce_Run_File_Obj_Value)){
-		ctx_argc_type_failed(
-			vm_context->vm_error_status,
+		access_vm_ctx_for_throw(
+			ctx_argc_type_failed,
+				*vm_context,
 			2,
 			run_value_type_str[E_Sce_Run_File_Obj_Value],
 			run_value_type_str[args1->sce_run_value.value_type]
 		);
 	}
 	if (!access_svr_fovalue(*args1)->sf.fp) {
-			ctx_heap_null_found_failed(
-				vm_context->vm_error_status,
-				run_value_type_str[E_Sce_Run_File_Obj_Value]
+		access_vm_ctx_for_throw(ctx_heap_null_found_failed,
+			*vm_context,
+			run_value_type_str[E_Sce_Run_File_Obj_Value]
 		);
 		return;
 	}
@@ -427,8 +437,8 @@ static void system_call_wflush_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_
 
 static void system_call_read_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* sce_inst){
 	if (sce_inst->ope1 != system_call_read_args__) {
-		system_call_overload_found_failed(
-			vm_context->vm_error_status,
+		access_vm_ctx_for_throw(system_call_overload_found_failed,
+			*vm_context,
 			"'read' ",
 			system_call_read_args__,
 			system_call_read_args__,
@@ -445,8 +455,9 @@ static void system_call_read_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_Ma
 	if (check_ < 0) {
 
 		args1 = sce_resolve_register_type(args1);
-		ctx_argc_type_failed(
-			vm_context->vm_error_status,
+		access_vm_ctx_for_throw(
+			ctx_argc_type_failed,
+				*vm_context,
 			2,
 			run_value_type_str[E_Sce_Run_File_Obj_Value],
 			run_value_type_str[args1->sce_run_value.value_type]
@@ -455,8 +466,8 @@ static void system_call_read_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_Ma
 	}
 	else {
 		if (!arg_file_obj.fp) {
-			ctx_heap_null_found_failed(
-				vm_context->vm_error_status,
+			access_vm_ctx_for_throw(ctx_heap_null_found_failed,
+				*vm_context,
 				run_value_type_str[E_Sce_Run_File_Obj_Value]
 			);
 			return;
@@ -489,8 +500,9 @@ static void system_call_read_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_Ma
 		bool check_ = true;
 		sep_v_ = sce_separator_read(access_svr_ssvalue(*args2).str__,  access_svr_ssvalue(*args2).index__, &check_);
 		if(!check_){
-			ctx_argc_type_failed(
-				vm_context->vm_error_status,
+			access_vm_ctx_for_throw(
+			ctx_argc_type_failed,
+				*vm_context,
 				4,
 				run_value_type_str[E_Sce_Run_String_Value],
 				run_value_type_str[args2->sce_run_value.value_type]
@@ -503,8 +515,9 @@ static void system_call_read_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_Ma
 
 	}
 	else{
-		ctx_argc_type_failed(
-			vm_context->vm_error_status,
+		access_vm_ctx_for_throw(
+			ctx_argc_type_failed,
+				*vm_context,
 			4,
 			run_value_type_str[E_Sce_Run_String_Value],
 			run_value_type_str[args2->sce_run_value.value_type]
@@ -518,8 +531,8 @@ static void system_call_read_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_Ma
 
 static void system_call_sp_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* sce_inst){
 	if (sce_inst->ope1 != system_call_sp_size_args__) {
-		system_call_overload_found_failed(
-			vm_context->vm_error_status,
+		access_vm_ctx_for_throw(system_call_overload_found_failed,
+			*vm_context,
 			"'sp' ",
 			system_call_sp_size_args__,
 			system_call_sp_size_args__,
@@ -533,8 +546,8 @@ static void system_call_sp_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_Mach
 
 static void system_call_sp_size_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* sce_inst){
 	if (sce_inst->ope1 != system_call_sp_size_args__) {
-		system_call_overload_found_failed(
-			vm_context->vm_error_status,
+		access_vm_ctx_for_throw(system_call_overload_found_failed,
+			*vm_context,
 			"'sp_size' ",
 			system_call_sp_size_args__,
 			system_call_sp_size_args__,
@@ -549,8 +562,8 @@ static void system_call_sp_size_basic(Sce_Run_VM_Context* vm_context, Sce_Binary
 
 static void system_call_sys_proc_basic(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* sce_inst){
 	if (sce_inst->ope1 != system_call_sys_proc_args__) {
-		system_call_overload_found_failed(
-			vm_context->vm_error_status,
+		access_vm_ctx_for_throw(system_call_overload_found_failed,
+			*vm_context,
 			"'sys_proc' ",
 			system_call_sys_proc_args__,
 			system_call_sys_proc_args__,
@@ -566,8 +579,9 @@ static void system_call_sys_proc_basic(Sce_Run_VM_Context* vm_context, Sce_Binar
 		res_ = system(access_svr_ssvalue(*args2).str__);
 	}
 	else{
-		ctx_argc_type_failed(
-			vm_context->vm_error_status,
+		access_vm_ctx_for_throw(
+			ctx_argc_type_failed,
+				*vm_context,
 			2,
 			run_value_type_str[E_Sce_Run_String_Value],
 			run_value_type_str[args2->sce_run_value.value_type]
@@ -593,13 +607,15 @@ void system_call_sce_vm(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instr
 		else if (access_svr_ivalue(*system_call_idx) == SYSTEM_CALL_SP_SIZE) system_call_sp_size_basic(vm_context, sce_inst);
 		else if (access_svr_ivalue(*system_call_idx) == SYSTEM_CALL_SYS_PROC)  system_call_sys_proc_basic(vm_context, sce_inst);
 		else {
-			system_call_failed(
-				vm_context->vm_error_status,
+			access_vm_ctx_for_throw(
+			system_call_failed,*vm_context,
 				access_svr_ivalue(*system_call_idx)
 			);
 		}
 	}
-	else system_call_type_failed(vm_context->vm_error_status);
+	else 
+	access_vm_ctx_for_throw(
+			system_call_type_failed,*vm_context);
 }
 
 static void sce_binary_read_system_call(Sce_Run_VM_Context* vm_context, Sce_Virtual_Register * svrr, FILE * in_fp, int64_t len, int sep_c) {
@@ -619,8 +635,9 @@ static void sce_binary_read_system_call(Sce_Run_VM_Context* vm_context, Sce_Virt
 	}
 	else len_ = (size_t)len;
 	uint8_t * byte_ = smart_malloc(uint8_t, len_);
-	if(!byte_ && len_) {
-		ctx_memory_allocation_failed(vm_context->vm_error_status);
+	if(!byte_ && len_) { 
+		access_vm_ctx_for_throw(
+			ctx_memory_allocation_failed,*vm_context);
 		return;
 	}
 
@@ -630,7 +647,7 @@ static void sce_binary_read_system_call(Sce_Run_VM_Context* vm_context, Sce_Virt
 			uint8_t * byte1_ = smart_realloc(uint8_t, byte_, res_);
 			if(!byte1_){
 				s_free(byte_);
-				ctx_memory_allocation_failed(vm_context->vm_error_status);
+				access_vm_ctx_for_throw(ctx_memory_allocation_failed, *vm_context);
 				return;
 			}
 			byte_ = byte1_;
@@ -642,7 +659,7 @@ static void sce_binary_read_system_call(Sce_Run_VM_Context* vm_context, Sce_Virt
 	new_sce_bytes(svrr, byte_, res_, &access_vm_ctx_label_heap_(*vm_context), &access_vm_ctx_label_heaps_(*vm_context).size_);
 	return;
 	TEST_FOO_LABEL:
-	test_foo_failed(vm_context->vm_error_status);
+	access_vm_ctx_for_throw(test_foo_failed, *vm_context);
 }
 
 static void sce_read_system_call(Sce_Run_VM_Context* vm_context, Sce_Virtual_Register * svr1, FILE * in_fp, int64_t len, int sep_c) {

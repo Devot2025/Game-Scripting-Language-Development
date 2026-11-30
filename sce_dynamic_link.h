@@ -20,23 +20,27 @@ sce_dl_t * get_name_dynamic_link(Sce_Ctx_Dynamic_Links * dl_list, const char * n
 static void symbol_ctx_link_function(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* sce_inst){
     Sce_Virtual_Register * svr = get_svr(vm_context, sce_inst->ope1);
     if(!svr){
-        ctx_invalid_register_failed(
-            vm_context->vm_error_status,
+        access_vm_ctx_for_throw(
+        ctx_invalid_register_failed,
+            *vm_context,
             sce_inst->ope1
         );
         return;
     }
     svr = sce_resolve_register_type(svr);
     if(!svr->sce_run_value.value_type == E_Sce_Run_Built_In_Function_Value){
-        ctx_type_another_type_failed(
-            vm_context->vm_error_status,
+        access_vm_ctx_for_throw(
+        ctx_type_another_type_failed,
+            *vm_context,
             run_value_type_str[E_Sce_Run_Built_In_Function_Value],
             run_value_type_str[svr->sce_run_value.value_type]
         );
     }
     vm_context->now_vm_symbol_->built_in_table.label_ = smart_realloc(Sce_Built_In_Label, vm_context->now_vm_symbol_->built_in_table.label_,vm_context->now_vm_symbol_->built_in_table.size_ + 1);
     if(!vm_context->now_vm_symbol_->built_in_table.label_){
-        ctx_memory_allocation_failed(vm_context->vm_error_status);
+        access_vm_ctx_for_throw(
+        ctx_memory_allocation_failed,
+            *vm_context);
         return;
     }
     vm_context->now_vm_symbol_->built_in_table.label_[vm_context->now_vm_symbol_->built_in_table.size_].label_address = access_svr_blvalue(*svr);
@@ -50,16 +54,21 @@ static void access_ctx_dynamic_symbols(Sce_Run_VM_Context* vm_context, Sce_Binar
     Sce_Ctx_Dynamic_Links * links = &vm_context->ctx_dy_link;
     sce_dl_t * dl_ = get_name_dynamic_link(links, sce_inst->scope2);
     if(!dl_){
-        ctx_define_object_failed(
-            vm_context->vm_error_status,
+        
+        access_vm_ctx_for_throw(
+        ctx_define_object_failed,
+            *vm_context,
             sce_inst->scope2
-        );
+            
+            );
         return;
     }
     Sce_Virtual_Register * svr = get_svr(vm_context, sce_inst->ope1);
     if(!svr){
-        ctx_invalid_register_failed(
-            vm_context->vm_error_status,
+
+        access_vm_ctx_for_throw(
+        ctx_invalid_register_failed,
+            *vm_context,
             sce_inst->ope1
         );
         return;

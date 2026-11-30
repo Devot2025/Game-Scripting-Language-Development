@@ -1,7 +1,7 @@
 #include "sce_ir.h"
 #include "sce_system_call.h"
 #include "load_files.h"
-
+#include "sce_bytecode_convert.h"
 
 int64_t ir_cd_zero___ = 0;
 int64_t ir_cd_one___ = 1;
@@ -36,7 +36,7 @@ static void* memory_search(
     return NULL;
 }
 
-static size_t append_new_const_data(Sce_Section_Const_Lists * lists, void * buf, size_t size){
+size_t append_new_const_data(Sce_Section_Const_Lists * lists, void * buf, size_t size){
 	size_t bs_head_ = 0;
 	for(size_t i = 0; i < lists->bs_len_; ++i){
 		if(size <= lists->buf_size[i]){
@@ -97,7 +97,6 @@ static void counter_var_decl(Sce_Ast_Node * node_, uint32_t * rv1_, uint32_t * r
 			switch_case = switch_case->right;
 			while (switch_case) {
 				counter_var_decl(switch_case->right, rv1_, rv2_);
-				/*すなわちswitchのボデイである、現在break推測困難性*/			
 				switch_case = switch_case->left;
 			}
 			continue;
@@ -238,9 +237,6 @@ static bool set_new_object_name(Sce_Create_Binary_Machine_Code_Data* sce_bm_data
 		}
 		nest_ = nest_->next_;
 	}
-	/**
-	 * 0個のオブジェクト新しく1
-	*/
 	if(sce_bm_data->local_object_id) i_ += SCE_VIRTUAL_REGISTER_RETURN;
 	else i_ = 0;
 	sce_bm_data->now_->object_ = new_object_name(sce_bm_data->now_->object_, name_, i_);
@@ -299,7 +295,7 @@ static Nest_Object_Chain* search_label_name_in_nest_label_chain(Sce_Create_Binar
 	}
 	return NULL;
 }
-static Sce_Binary_Machine_Instructions construct_sce_bmi(uint32_t ope1id, uint32_t ope2id, Sce_Binary_Instruction inst) {
+Sce_Binary_Machine_Instructions construct_sce_bmi(uint32_t ope1id, uint32_t ope2id, Sce_Binary_Instruction inst) {
 	Sce_Binary_Machine_Instructions dst_ = {.ope1 = ope1id, .ope2 = ope2id, .sce_bmr_code = inst};
 	return dst_;
 }
@@ -564,7 +560,7 @@ static void insert_after_global(
 	}
 }
 
-static void chain_sce_bmi_value_of_create_bm(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Binary_Machine_Instructions sce_bmi) {
+void chain_sce_bmi_value_of_create_bm(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Binary_Machine_Instructions sce_bmi) {
 	if (!append_instruction_value(&sce_bm_data->sce_bmi_array, &sce_bm_data->sce_bmi_count,
 		&sce_bm_data->sce_bmi_capacity, &sce_bmi)) {
 		delete_sce_binary_instruction_value(&sce_bmi);
@@ -927,7 +923,6 @@ static uint32_t build_sce_binary_run_code_call_function(Sce_Create_Binary_Machin
 		reset_sce_virtual_register(sce_bm_data);
 		Object_Name_Chain * label_pos_;
 		Nest_Object_Chain * chain_ = search_label_name_in_nest_label_chain(sce_bm_data, ast->left->data.buf, &label_pos_);
-		printf("%s\n", ast->left->data.buf);
 		if (!chain_) {
 			goto OBJ_DECL_LABEL;
 			return 0;
@@ -963,6 +958,7 @@ static uint32_t build_sce_binary_run_code_call_function(Sce_Create_Binary_Machin
 				}
 				chain_ = chain_->next_;
 			}
+
 			sce_bm_data->is_error = true;
 			return 0;
 			Found_Label:
@@ -983,6 +979,7 @@ static uint32_t build_sce_binary_run_code_call_function(Sce_Create_Binary_Machin
 			}
 		}
 		else{
+			
 				OBJ_DECL_LABEL:
 				Object_Name_Chain * obj_;
 				Nest_Object_Chain * chain_ = search_object_name_in_nest_object_chain(sce_bm_data, ast->left->data.buf, &obj_);
@@ -1308,7 +1305,8 @@ static uint32_t build_sce_binary_run_code_call_function(Sce_Create_Binary_Machin
 		}
 		else if(is_sce_ast_type(ast->left, E_Sce_Ast_List_Array_Access)){
 			uint32_t i = build_sce_binary_run_code_expr_ope(sce_bm_data, ast->left);
-			if(i != SCE_VIRTUAL_REGISTER_RETURN) assert(false);
+			chain_sce_bmi_value_of_create_bm(sce_bm_data, construct_sce_bmi(SCE_VIRTUAL_REGISTER_RETURN, i, E_SCE_BINARY_INST_RRMOV__));	
+
 		}
 		else{
 			sce_bm_data->is_error = true;
@@ -1450,7 +1448,7 @@ static void build_sce_binary_run_code_function_decl(Sce_Create_Binary_Machine_Co
 	sce_bm_data->state_register_max_chain = new_chain_max_register(sce_bm_data->state_register_max_chain);
 	
 	size_t start_index = sce_bm_data->sce_bmi_count ? sce_bm_data->sce_bmi_count - 1 : SIZE_MAX;
-	const uint8_t sce_args1_name[] = "name";
+	const uint8_t sce_args1_name[] = "fld";
 	sce_bm_data->local_object_id++;
 	sce_bm_data->is_error = set_new_object_name(sce_bm_data, sce_args1_name);
 	if (sce_bm_data->is_error) return;
@@ -1529,7 +1527,7 @@ static void build_sce_binary_run_code_function_decl(Sce_Create_Binary_Machine_Co
 		chain_sce_bmi_value_of_create_bm(sce_bm_data, ret_);
 		stack_idx_++;
 		ret_ = sce_bm_data->sce_bmi_array[stack_idx_];
-		sce_bm_data->sce_bmi_array[stack_idx_] = construct_sce_bmi(sce_bm_data->state_register_max_chain->max_registers + sce_bm_data->local_object_id, 0, E_SCE_BINARY_INST_SUB_SSTACK_POINT__);
+		sce_bm_data->sce_bmi_array[stack_idx_] = construct_sce_bmi(sce_bm_data->local_object_id, 0, E_SCE_BINARY_INST_SUB_SSTACK_POINT__);
 		chain_sce_bmi_value_of_create_bm(sce_bm_data, ret_);
 			
 	}
@@ -1545,6 +1543,7 @@ static uint32_t get_sce_operator_override_index(const uint8_t * ope_buf_){
 	if(simple_strcmp(ope_buf_, "%")) return SCE_MOD_OPERATOR_OVERRIDE;
 }
 static void build_sce_binary_run_code_ope_function_decl(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast) {
+
 	const uint8_t * ope_buf_ = ast->data.buf;
 	ast = ast->left;
 	reset_sce_virtual_register(sce_bm_data);
@@ -1560,14 +1559,16 @@ static void build_sce_binary_run_code_ope_function_decl(Sce_Create_Binary_Machin
 	sce_bm_data->state_register_max_chain = new_chain_max_register(sce_bm_data->state_register_max_chain);
 	
 	size_t start_index = sce_bm_data->sce_bmi_count ? sce_bm_data->sce_bmi_count - 1 : SIZE_MAX;
-	const uint8_t sce_args1_name[] = "name";
+
+	const uint8_t sce_args1_name[] = "fld";
 
 	sce_bm_data->local_object_id++;
 	sce_bm_data->is_error = set_new_object_name(sce_bm_data, sce_args1_name);
 	if (sce_bm_data->is_error) return;
 	uint32_t ope1 = new_sce_virtual_register(sce_bm_data);
-	chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi(sce_bm_data->now_->object_->local_stack_id, ope1, E_SCE_BINARY_INST_RALLOC__));
+	chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi(sce_bm_data->now_->object_->local_stack_id, ope1, E_SCE_BINARY_INST_RRMOV__));
 	uint32_t i_ = 1;
+
 	for (Sce_Ast_Node* right_ = ast->right; right_; right_ = right_->left) {
 		if (is_sce_ast_type(right_, E_Sce_Ast_Parameter_Args_Decl)) {
 			uint8_t* value_ = (uint8_t*)right_->data.buf;
@@ -1580,8 +1581,7 @@ static void build_sce_binary_run_code_ope_function_decl(Sce_Create_Binary_Machin
 			}
 			//uint8_t* nest_value_ = new_nest_symbol_name(value_, sce_bm_data->now_->name_);
 			uint32_t ope1 = new_sce_virtual_register(sce_bm_data);
-			chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi(sce_bm_data->now_->object_->local_stack_id, ope1, E_SCE_BINARY_INST_RALLOC__));
-
+			chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi(sce_bm_data->now_->object_->local_stack_id, ope1, E_SCE_BINARY_INST_RRMOV__));
 			//chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi_s(ope1, value_, E_SCE_BINARY_INST_RALLOC__));
 		}
 		else if (is_sce_ast_type(right_, E_Sce_Ast_Error)) {
@@ -1638,15 +1638,25 @@ static void build_sce_binary_run_code_ope_function_decl(Sce_Create_Binary_Machin
 		stack_idx_++;
 		insert_after_current(sce_bm_data, start_index,
 			gen_sce_bmi(sce_bm_data->state_register_max_chain->max_registers + sce_bm_data->local_object_id, 0, E_SCE_BINARY_INST_ADD_STACK__));
+		stack_idx_++;
+		insert_after_current(sce_bm_data, start_index,
+			gen_sce_bmi(sce_bm_data->local_object_id, 0, E_SCE_BINARY_INST_ADD_SSTACK_POINT__));
+			
 		Sce_Binary_Machine_Instructions ret_ = sce_bm_data->sce_bmi_array[stack_idx_];
 		sce_bm_data->sce_bmi_array[stack_idx_] = construct_sce_bmi(sce_bm_data->state_register_max_chain->max_registers + sce_bm_data->local_object_id, 0, E_SCE_BINARY_INST_SUB_STACK__);
 		chain_sce_bmi_value_of_create_bm(sce_bm_data, ret_);
-		
+		stack_idx_++;
+		ret_ = sce_bm_data->sce_bmi_array[stack_idx_];
+		sce_bm_data->sce_bmi_array[stack_idx_] = construct_sce_bmi(sce_bm_data->local_object_id, 0, E_SCE_BINARY_INST_SUB_SSTACK_POINT__);
+		chain_sce_bmi_value_of_create_bm(sce_bm_data, ret_);
+			
 	}
+	
 	chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi_s(get_sce_operator_override_index(ope_buf_), func_name_, E_SCE_BINARY_INST_OPE_LINK_FUNCTION__));
 	sce_bm_data->state_register_max_chain = delete_chain_max_register(sce_bm_data->state_register_max_chain);
 	delete_now_nest(sce_bm_data);
 	sce_bm_data->is_error = set_new_label_name(sce_bm_data, ast_->data.buf, argc);
+
 }
 static void delete_all_nest_object(Nest_Object_Chain * no_){
 	while(no_){
@@ -2257,22 +2267,26 @@ static bool is_ast_call_function(Sce_Ast_Node* ast) {
 	return is_sce_ast_type(ast, E_Sce_Ast_Call_Function);
 }
 static void access_members(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast) ;
+static void access_arrays_member(Sce_Create_Binary_Machine_Code_Data *sce_bm_data, Sce_Ast_Node * ast);
 static bool access_static_members_basic(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast) ;
 static bool access_static_members_basic(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast) {
 	if (!ast) return false;
+
 	if(is_sce_ast_type(ast, E_Sce_Ast_Static_Member_Access)){
+
 		access_static_members_basic(sce_bm_data, ast->left);
 		access_members(sce_bm_data, ast->right);
 	}
+	
 	else if(is_sce_ast_type(ast, E_Sce_Ast_Iden)){
 
 		uint8_t* value_ = (uint8_t*)ast->data.buf;
 		Object_Name_Chain* obj_ = NULL;
 		Nest_Object_Chain * nest_ = search_object_name_in_nest_object_chain(sce_bm_data, value_, &obj_);
 		if(nest_){
+
 			if(obj_->local_stack_id){
 				chain_sce_bmi_value_of_create_bm(sce_bm_data, construct_sce_bmi(SCE_VIRTUAL_REGISTER_RETURN, obj_->local_stack_id, E_SCE_BINARY_INST_RRMOV__));	
-				uint32_t now_ = now_sce_virtual_register(sce_bm_data);
 				chain_sce_bmi_value_of_create_bm(sce_bm_data, construct_sce_bmi(now_sce_virtual_register(sce_bm_data), SCE_VIRTUAL_REGISTER_RETURN, E_SCE_BINARY_INST_FILED_CHECKER__));	
 			}
 			else if(nest_->names_ && nest_ != sce_bm_data->now_){
@@ -2292,11 +2306,12 @@ static bool access_static_members_basic(Sce_Create_Binary_Machine_Code_Data* sce
 				chain_sce_bmi_value_of_create_bm(sce_bm_data, construct_sce_bmi(now_sce_virtual_register(sce_bm_data), SCE_VIRTUAL_REGISTER_RETURN, E_SCE_BINARY_INST_FILED_CHECKER__));	
 			}
 			else{
-				/**filed init_?*/
+				printf("DEBUG OUT[%d]\n", __LINE__);
 				sce_bm_data->is_error = true;
 			}
 			return 0;
 		}
+
 		append_unconfirmed_symbols(&sce_bm_data->e_list, value_);
 		if(value_) chain_sce_bmi_value_of_create_bm(sce_bm_data, construct_sce_bmi_s(SCE_VIRTUAL_REGISTER_RETURN, value_, E_SCE_BINARY_INST_NMOV__));
 		uint32_t now_ = now_sce_virtual_register(sce_bm_data);
@@ -2305,6 +2320,7 @@ static bool access_static_members_basic(Sce_Create_Binary_Machine_Code_Data* sce
 
 	}
 	else if (is_sce_ast_type(ast, E_Sce_Ast_Call_Function)) {
+
 		if(!is_sce_ast_type(ast->left, E_Sce_Ast_Iden)){
 			build_sce_binary_run_code_expr_ope(sce_bm_data, ast->left);
 			
@@ -2353,6 +2369,7 @@ static bool access_static_members_basic(Sce_Create_Binary_Machine_Code_Data* sce
 			now_ = now_sce_virtual_register(sce_bm_data);
 			if(now_ >= SCE_VIRTUAL_GENERAL_REGISTER_MAX) now_ = SCE_VIRTUAL_GENERAL_REGISTER_MAX;
 			chain_sce_bmi_value_of_create_bm(sce_bm_data, construct_sce_bmi(now_sce_virtual_register(sce_bm_data), SCE_VIRTUAL_REGISTER_RETURN, E_SCE_BINARY_INST_FILED_CHECKER__));	
+
 			return SCE_VIRTUAL_REGISTER_RETURN;
 		}
 		else{
@@ -2368,6 +2385,7 @@ static bool access_static_members_basic(Sce_Create_Binary_Machine_Code_Data* sce
 			uint32_t ope1 = new_sce_virtual_register(sce_bm_data);
 			sce_bm_data->local_object_id += now_svr_num;
 			build_sce_binary_run_code_args(sce_bm_data, ast->right);
+
 			sce_bm_data->local_object_id -= now_svr_num;
 			uint32_t res_argc_ = now_sce_virtual_register(sce_bm_data);
 			if(now_sce_virtual_register(sce_bm_data) > SCE_VIRTUAL_REGISTER_RETURN){
@@ -2402,7 +2420,16 @@ static bool access_static_members_basic(Sce_Create_Binary_Machine_Code_Data* sce
 			chain_sce_bmi_value_of_create_bm(sce_bm_data, construct_sce_bmi(now_sce_virtual_register(sce_bm_data), SCE_VIRTUAL_REGISTER_RETURN, E_SCE_BINARY_INST_FILED_CHECKER__));	
 		}
 	}
+	else if (is_sce_ast_type(ast, E_Sce_Ast_List_Array_Access)) {
+
+		access_arrays_member(sce_bm_data, ast->left);
+
+		uint32_t right_ = build_sce_binary_run_code_basic_iden(sce_bm_data, ast->right);
+		chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi(SCE_VIRTUAL_REGISTER_RETURN, right_, E_SCE_BINARY_INST_ACCESS_ARRAY_MEMORY__));
+		delete_sce_local_test_virtual_registers(sce_bm_data, right_);
+	}
 	else if (is_sce_ast_type(ast, E_Sce_Ast_Error)) {
+
 		printf("DEBUG OUT[%d]\n", __LINE__);
 
 		fprintf(stderr, "%s", (const char*)ast->data.buf);
@@ -2428,7 +2455,6 @@ static void access_arrays_member(Sce_Create_Binary_Machine_Code_Data *sce_bm_dat
 		chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi_s(SCE_VIRTUAL_REGISTER_RETURN, value_, E_SCE_BINARY_INST_ACCESS_MEM_MEMBER__));
 	}
 	else if (is_sce_ast_type(ast, E_Sce_Ast_Call_Function)) {
-		
 		uint8_t* value_ = (uint8_t*)ast->left->data.buf;
 		
 		uint32_t now_svr_num = get_now_register(*sce_bm_data);
@@ -2470,9 +2496,137 @@ static void access_arrays_member(Sce_Create_Binary_Machine_Code_Data *sce_bm_dat
 			chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi(now_svr_num, sce_bm_data->local_object_id, E_SCE_BINARY_INST_LOAD_REGISTER_STACK__));
 			set_sce_virtual_register(sce_bm_data, now_svr_num);
 		}
+
 	}
 	else{
+		printf("DEBUG OUT[%d]\n", __LINE__);
+
 		sce_bm_data->is_error = true;
+	}
+}
+static void access_members_function(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast){
+	if(!ast->left){
+		sce_bm_data->is_error = true;
+		fprintf(stderr, "%d\n", __LINE__);
+		fflush(stderr);
+		return;
+	}
+	else if (is_sce_ast_type(ast->left, E_Sce_Ast_Iden)) {
+		uint32_t new_ = new_sce_virtual_register(sce_bm_data);
+		chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi(new_, SCE_VIRTUAL_REGISTER_RETURN, E_SCE_BINARY_INST_RRMOV__));
+		uint8_t* value_ = (uint8_t*)ast->left->data.buf;
+
+
+		uint32_t now_svr_num = get_now_register(*sce_bm_data);
+		if (now_svr_num) {
+			if (now_svr_num >= SCE_VIRTUAL_GENERAL_REGISTER_MAX) now_svr_num = SCE_VIRTUAL_GENERAL_REGISTER_MAX;
+			chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi(now_svr_num, sce_bm_data->local_object_id, E_SCE_BINARY_INST_SAVE_REGISTER_STACK__));
+		}
+
+		reset_sce_virtual_register(sce_bm_data);
+		size_t pos_ = sce_bm_data->sce_bmi_count;
+		uint32_t ope1 = new_sce_virtual_register(sce_bm_data);
+		sce_bm_data->local_object_id += now_svr_num;
+		build_sce_binary_run_code_args(sce_bm_data, ast->right);
+		sce_bm_data->local_object_id -= now_svr_num;
+		uint32_t res_argc_ = now_sce_virtual_register(sce_bm_data);
+		chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi(
+			SCE_VIRTUAL_REGISTER_RETURN, SCE_VIRTUAL_REGISTER_RETURN + sce_bm_data->local_object_id + now_svr_num, E_SCE_BINARY_INST_RRMOV__
+		));
+
+		if(now_sce_virtual_register(sce_bm_data) > SCE_VIRTUAL_REGISTER_RETURN){
+			size_t tmp_stack = now_sce_virtual_register(sce_bm_data) - (SCE_VIRTUAL_REGISTER_RETURN + sce_bm_data->local_object_id);
+			res_argc_ = SCE_VIRTUAL_REGISTER_MAX + tmp_stack;
+			insert_after_current(
+				sce_bm_data, pos_,
+				gen_sce_bmi(tmp_stack, 0, E_SCE_BINARY_INST_ADD_STACK__)
+			);
+		}
+		chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi(ope1, SCE_VIRTUAL_REGISTER_RETURN, E_SCE_BINARY_INST_RRMOV__));
+		chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi_s(SCE_VIRTUAL_REGISTER_RETURN, value_, E_SCE_BINARY_INST_ACCESS_LABEL_MEMBER__));
+
+		if(now_svr_num)
+		chain_sce_bmi_value_of_create_bm(sce_bm_data, construct_sce_bmi(now_svr_num, 0,E_SCE_BINARY_INST_ADD_SSTACK_POINT__));
+		chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi(SCE_VIRTUAL_REGISTER_RETURN, res_argc_, E_SCE_BINARY_INST_INDIRECT_CALL__));
+		if(now_svr_num)
+		chain_sce_bmi_value_of_create_bm(sce_bm_data, construct_sce_bmi(now_svr_num, 0, E_SCE_BINARY_INST_SUB_SSTACK_POINT__));
+		if(now_sce_virtual_register(sce_bm_data) > SCE_VIRTUAL_REGISTER_RETURN){
+			size_t tmp_stack = now_sce_virtual_register(sce_bm_data) - (SCE_VIRTUAL_REGISTER_RETURN + sce_bm_data->local_object_id);
+			chain_sce_bmi_value_of_create_bm(
+				sce_bm_data, construct_sce_bmi(tmp_stack, 0, E_SCE_BINARY_INST_SUB_STACK__)
+			);
+		}
+		if (now_svr_num) {
+			if (now_svr_num >= SCE_VIRTUAL_GENERAL_REGISTER_MAX) now_svr_num = SCE_VIRTUAL_GENERAL_REGISTER_MAX;
+			chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi(now_svr_num, sce_bm_data->local_object_id, E_SCE_BINARY_INST_LOAD_REGISTER_STACK__));
+			set_sce_virtual_register(sce_bm_data, now_svr_num);
+		}
+		delete_sce_virtual_register(sce_bm_data);
+		
+	}
+	else if (
+		is_sce_ast_type(ast->left, E_Sce_Ast_List_Array_Access) || 
+		is_sce_ast_type(ast->left, E_Sce_Ast_Static_Member_Access) || 
+		is_sce_ast_type(ast->left, E_Sce_Ast_Member_Acess) || 
+		is_sce_ast_type(ast->left, E_Sce_Ast_Call_Function) 
+		) {
+
+		access_members(sce_bm_data, ast->left);
+		
+		uint32_t now_sv_register_num = get_now_register(*sce_bm_data);
+		if (now_sv_register_num) {
+			if (now_sv_register_num >= SCE_VIRTUAL_GENERAL_REGISTER_MAX) now_sv_register_num = SCE_VIRTUAL_GENERAL_REGISTER_MAX;
+			chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi(now_sv_register_num, sce_bm_data->local_object_id, E_SCE_BINARY_INST_SAVE_REGISTER_STACK__));
+		}
+
+		reset_sce_virtual_register(sce_bm_data);
+		uint32_t ope1 = new_sce_virtual_register(sce_bm_data);
+		size_t pos_=sce_bm_data->sce_bmi_count;
+		sce_bm_data->local_object_id += now_sv_register_num;
+		build_sce_binary_run_code_args(sce_bm_data, ast->right);
+		sce_bm_data->local_object_id -= now_sv_register_num;
+		uint32_t res_argc_ = now_sce_virtual_register(sce_bm_data);
+		if(now_sce_virtual_register(sce_bm_data) > SCE_VIRTUAL_REGISTER_RETURN){
+			size_t tmp_stack = now_sce_virtual_register(sce_bm_data) - (SCE_VIRTUAL_REGISTER_RETURN + sce_bm_data->local_object_id);
+			res_argc_ = SCE_VIRTUAL_REGISTER_MAX + tmp_stack;
+			insert_after_current(
+				sce_bm_data, pos_,
+				gen_sce_bmi(tmp_stack, 0, E_SCE_BINARY_INST_ADD_STACK__)
+			);
+		}
+
+		chain_sce_bmi_value_of_create_bm(sce_bm_data, construct_sce_bmi(ope1, SCE_VIRTUAL_REGISTER_RETURN, E_SCE_BINARY_INST_NFRMOV__));
+		
+		if(now_sv_register_num)			
+		chain_sce_bmi_value_of_create_bm(sce_bm_data, construct_sce_bmi(now_sv_register_num, 0, E_SCE_BINARY_INST_ADD_SSTACK_POINT__));
+		chain_sce_bmi_value_of_create_bm(sce_bm_data, construct_sce_bmi(SCE_VIRTUAL_REGISTER_RETURN, res_argc_, E_SCE_BINARY_INST_INDIRECT_CALL__));
+		if(now_sv_register_num)					
+		chain_sce_bmi_value_of_create_bm(sce_bm_data, construct_sce_bmi(now_sv_register_num, 0, E_SCE_BINARY_INST_SUB_SSTACK_POINT__));
+		if(now_sce_virtual_register(sce_bm_data) > SCE_VIRTUAL_REGISTER_RETURN){
+			size_t tmp_stack = now_sce_virtual_register(sce_bm_data) - (SCE_VIRTUAL_REGISTER_RETURN + sce_bm_data->local_object_id);
+			chain_sce_bmi_value_of_create_bm(
+				sce_bm_data, construct_sce_bmi(tmp_stack, 0, E_SCE_BINARY_INST_SUB_STACK__)
+			);
+		}
+		if (now_sv_register_num) {
+			if (now_sv_register_num >= SCE_VIRTUAL_GENERAL_REGISTER_MAX) now_sv_register_num = SCE_VIRTUAL_GENERAL_REGISTER_MAX;
+			chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi(now_sv_register_num, sce_bm_data->local_object_id, E_SCE_BINARY_INST_LOAD_REGISTER_STACK__));
+			set_sce_virtual_register(sce_bm_data, now_sv_register_num);
+		}
+		else sce_bm_data->sv_registers = 0;
+		uint32_t 
+		now_ = now_sce_virtual_register(sce_bm_data);
+		if(now_ >= SCE_VIRTUAL_GENERAL_REGISTER_MAX) now_ = SCE_VIRTUAL_GENERAL_REGISTER_MAX;
+		chain_sce_bmi_value_of_create_bm(sce_bm_data, construct_sce_bmi(now_sce_virtual_register(sce_bm_data), SCE_VIRTUAL_REGISTER_RETURN, E_SCE_BINARY_INST_FILED_CHECKER__));	
+
+		return SCE_VIRTUAL_REGISTER_RETURN;
+	}
+	else{
+		
+		sce_bm_data->is_error = true;
+		fprintf(stderr, "%d\n", __LINE__);
+		fflush(stderr);
+		return;
 	}
 }
 static void access_members(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Ast_Node* ast) {
@@ -2490,8 +2644,11 @@ static void access_members(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce
 		chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi_s(SCE_VIRTUAL_REGISTER_RETURN, value_, E_SCE_BINARY_INST_ACCESS_MEM_MEMBER__));
 	}
 	else if (is_sce_ast_type(ast, E_Sce_Ast_Call_Function)) {
+		access_members_function(sce_bm_data, ast);
+		return;
+		uint32_t new_ = new_sce_virtual_register(sce_bm_data);
+		chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi(new_, SCE_VIRTUAL_REGISTER_RETURN, E_SCE_BINARY_INST_RRMOV__));
 		uint8_t* value_ = (uint8_t*)ast->left->data.buf;
-		
 		uint32_t now_svr_num = get_now_register(*sce_bm_data);
 		if (now_svr_num) {
 			if (now_svr_num >= SCE_VIRTUAL_GENERAL_REGISTER_MAX) now_svr_num = SCE_VIRTUAL_GENERAL_REGISTER_MAX;
@@ -2504,6 +2661,10 @@ static void access_members(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce
 		build_sce_binary_run_code_args(sce_bm_data, ast->right);
 		sce_bm_data->local_object_id -= now_svr_num;
 		uint32_t res_argc_ = now_sce_virtual_register(sce_bm_data);
+		chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi(
+			SCE_VIRTUAL_REGISTER_RETURN, SCE_VIRTUAL_REGISTER_RETURN + sce_bm_data->local_object_id + now_svr_num, E_SCE_BINARY_INST_RRMOV__
+		));
+
 		if(now_sce_virtual_register(sce_bm_data) > SCE_VIRTUAL_REGISTER_RETURN){
 			size_t tmp_stack = now_sce_virtual_register(sce_bm_data) - (SCE_VIRTUAL_REGISTER_RETURN + sce_bm_data->local_object_id);
 			res_argc_ = SCE_VIRTUAL_REGISTER_MAX + tmp_stack;
@@ -2529,6 +2690,7 @@ static void access_members(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce
 			if (now_svr_num >= SCE_VIRTUAL_GENERAL_REGISTER_MAX) now_svr_num = SCE_VIRTUAL_GENERAL_REGISTER_MAX;
 			chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi(now_svr_num, sce_bm_data->local_object_id, E_SCE_BINARY_INST_LOAD_REGISTER_STACK__));
 			set_sce_virtual_register(sce_bm_data, now_svr_num);
+			delete_sce_virtual_register(sce_bm_data);
 		}
 
 	}
@@ -2671,11 +2833,6 @@ static void build_sce_binary_run_code_condition_expr(
 		chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi(target_label, NORMAL_LLABEL_OPE_IDX, E_SCE_BINARY_INST_JMP__));
 	}
 	else {
-		
-		
-		
-		
-		
 		chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi(ope1, 0, E_SCE_BINARY_INST_TEST__));
 		chain_sce_bmi_of_create_bm(sce_bm_data, gen_sce_bmi(target_label, NORMAL_LLABEL_OPE_IDX, E_SCE_BINARY_INST_JMP__));
 	}
@@ -3085,7 +3242,6 @@ uint32_t build_sce_binary_run_code_expr_statement(Sce_Create_Binary_Machine_Code
 			s_free(cases);
 			return 0;
 		}
-
 		size_t case_index = 0;
 		uint32_t default_label = exit_label;
 		for (Sce_Ast_Node* item = ast->right; item; item = item->left, case_index++) {
@@ -3459,6 +3615,7 @@ uint32_t build_sce_binary_run_code_expr_ope(Sce_Create_Binary_Machine_Code_Data*
 	}
 	else if (is_sce_ast_type(ast, E_Sce_Ast_Static_Member_Access)) {
 		access_static_members_basic(sce_bm_data, ast->left);
+
 		access_members(sce_bm_data, ast->right);
 
 		(void)new_sce_virtual_register(sce_bm_data);
@@ -4187,7 +4344,7 @@ uint32_t build_sce_binary_run_code_basic_symbol_iden(Sce_Create_Binary_Machine_C
 		return ope1;
 	}
 	if (is_sce_ast_type(ast, E_Sce_Ast_List_Array_Access)) return build_sce_binary_run_code_expr_ope(sce_bm_data, ast);
-	if (is_sce_ast_type(ast, E_Sce_Ast_Stack_Pop))  return build_sce_binary_run_code_expr_ope(sce_bm_data, ast);
+	//if (is_sce_ast_type(ast, E_Sce_Ast_Stack_Pop))  return build_sce_binary_run_code_expr_ope(sce_bm_data, ast);
 	if (is_sce_ast_type(ast, E_Sce_Ast_Member_Acess))  {
 		if(is_sce_ast_type(ast->right, E_Sce_Ast_Call_Function)){
 			sce_bm_data->is_error = true;
@@ -4271,7 +4428,6 @@ uint32_t build_sce_binary_run_code_basic_symbol_iden_and_decl(Sce_Create_Binary_
 	}
 
 	if (is_sce_ast_type(ast, E_Sce_Ast_List_Array_Access))  return build_sce_binary_run_code_expr_ope(sce_bm_data, ast);
-	if (is_sce_ast_type(ast, E_Sce_Ast_Stack_Pop))  return build_sce_binary_run_code_expr_ope(sce_bm_data, ast);
 	if (is_sce_ast_type(ast, E_Sce_Ast_Static_Member_Access))  {
 		if(is_sce_ast_type(ast->right, E_Sce_Ast_Call_Function)){
 			sce_bm_data->is_error = true;
@@ -4536,7 +4692,9 @@ uint32_t build_sce_binary_run_code_basic_const_iden(Sce_Create_Binary_Machine_Co
 	}
 	else if (is_sce_ast_type(ast, E_Sce_Ast_Function_Value)) {
 		return build_sce_binary_run_code_function_value(sce_bm_data, ast->right);
-		
+	}
+	else if (is_sce_ast_type(ast, E_Sce_Ast_Name_Value)) {
+		return build_sce_binary_run_code_name_value(sce_bm_data, ast->right);
 	}
 	else if (is_sce_ast_type(ast, E_Sce_Ast_Iden)) {
 		uint8_t* value_ = (uint8_t*)ast->data.buf;

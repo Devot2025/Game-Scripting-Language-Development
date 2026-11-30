@@ -9,8 +9,12 @@ typedef int ctx_error_t;
 typedef struct Sce_Virtual_Memory Sce_Virtual_Register;
 struct Sce_Run_VM_Error_Status;
 typedef struct Sce_Run_VM_Error_Status Sce_Run_VM_Error_Status;
+
+struct Sce_VM_Context_Status;
+typedef struct Sce_VM_Context_Status Sce_VM_Context_Status;
+
 struct Sce_Context_Heap_Table;
-typedef void sce_built_in_func_api_(uint32_t argc, Sce_Virtual_Register* svrs, struct Sce_Context_Heap_Table * heap_, Sce_Run_VM_Error_Status* dst_);
+typedef void sce_built_in_func_api_(uint32_t argc, Sce_Virtual_Register* svrs, struct Sce_Context_Heap_Table * heap_, Sce_VM_Context_Status* dst_);
 typedef sce_built_in_func_api_* sce_built_in_func_api;
 struct Sce_Const_Member_Access;
 typedef struct Sce_Const_Member_Access Sce_Const_Member_Access;
@@ -20,22 +24,24 @@ typedef sce_built_in_member_api_* sce_built_in_member_api;
 #define BUILT_IN_MEMBERS_GETTER_STATUS 2
 #define BUILT_IN_MEMBERS_PROCCESS_STATUS 1
 #define BUILT_IN_MEMBERS_PROCCESS_ERROR_STATUS -1
-typedef ctx_error_t external_object_free_api_(struct Sce_External_Objects * buffer_);
+
+typedef struct Sce_External_Objects Sce_External_Objects;
+typedef ctx_error_t external_object_free_api_(Sce_External_Objects * buffer_);
 typedef external_object_free_api_* external_object_free_api;
-
-typedef size_t sce_size_t;
-typedef sce_size_t stack_size_t;
-
-typedef struct Sce_Strings{
-	U8_String_Buffers string_object;
-	Sce_Object_Status object_status;
-}Sce_Strings;
+#define ctx_initalized_stack_memory_size 20
+ 
 typedef struct Sce_External_Objects{
 	void * buffer_;
 	external_object_free_api free_;
 	Sce_Object_Status object_status;
 }Sce_External_Objects;
 
+typedef size_t sce_size_t;
+typedef sce_size_t stack_size_t;
+typedef struct Sce_Strings{
+	U8_String_Buffers string_object;
+	Sce_Object_Status object_status;
+}Sce_Strings;
 typedef struct Sce_Const_Member_Access{
     void * value_;
 	size_t i_;
@@ -54,6 +60,12 @@ typedef enum Sce_Run_Value_Type {
 	E_Sce_Run_Obj_Value,
 	E_Sce_Run_Mem_Value,
 	E_Sce_Run_Array_Value,
+	E_Sce_Run_Bit_Pack_Value,
+	E_Sce_Run_Set_Value,
+	E_Sce_Run_Deque_Value,
+	E_Sce_Run_Hash_Value,
+	E_Sce_Run_Bit_Set_Value,
+	E_Sce_Run_Map_Value,
 	E_Sce_Run_Stack_Value,
 	E_Sce_Run_Vector2_Value,
 	E_Sce_Run_Vector3_Value,
@@ -72,6 +84,30 @@ typedef enum Sce_Run_Value_Type {
 	E_Sce_Run_Class_Define_Value,
 	E_Sce_Run_Const_SSize_Value,
 	E_Sce_Run_External_Objects_Value,
+	E_Sce_Run_Status_Basic_Object_Value,
+	E_Sce_Run_Error_Objects_Value,
+	E_Sce_Run_Exception_Object_Value,
+	E_Sce_Run_Zero_Division_Exception_Value,
+	E_Sce_Run_Null_Value_Exception_Value,
+	E_Sce_Run_Type_Value_Exception_Value,
+	E_Sce_Run_Undefined_Function_Exception_Value,
+	E_Sce_Run_Undefined_Var_Exception_Value,
+	E_Sce_Run_Undefined_Name_Exception_Value,
+	E_Sce_Run_Invalid_System_Call_Argc_Exception_Value,
+	E_Sce_Run_Invalid_Call_Argc_Exception_Value,
+	E_Sce_Run_IO_Exception_Value,
+	E_Sce_Run_Argument_Exception_Value,
+	E_Sce_Run_Value_Exception_Value,
+	E_Sce_Run_Index_Exception_Value,
+	E_Sce_Run_Definition_Error_Value,
+	E_Sce_Run_Memory_Error_Value,
+	E_Sce_Run_Runtime_Error_Value,
+	E_Sce_Run_VM_Internal_Error_Value,
+	E_Sce_Run_Not_Implemented_Error_Value,
+	E_Sce_Run_Critical_Error_Objects_Value,
+	E_Sce_Run_Fatal_Error_Objects_Value,
+	E_Sce_Run_VM_Error_Objects_Value,
+	E_Sce_Run_Invalid_Register_Error_Value,
 	E_Sce_Run_None_Value,
 }Sce_Run_Value_Type;
 
@@ -79,14 +115,61 @@ typedef enum Sce_Run_Ext_Value_Type {
 	E_Sce_Run_Ext_Null_Value,
 	E_Sce_Run_Ext_FILE_Value,
 }Sce_Run_Ext_Value_Type;
-static const uint8_t* run_value_type_str[] =
-{ "null", "virtual", "bool", "char", "int", 
-  "float", "double", "string", "obj", "mem",
-   "array","stack", "vec2", "vec3", "vec4", 
-   "quat", "func", "func_obj", "builtin_func",
-    "file", "event", "class", "bytes", "dy_link" ,
-	"const member"
+static const uint8_t* run_value_type_str[] ={
+    "null",
+    "virtual",
+    "bool",
+    "char",
+    "int",
+    "float",
+    "double",
+    "string",
+    "obj",
+    "mem",
+    "array",
+    "bit_pack",
+    "set",
+    "deque",
+    "hash",
+    "bit_set",
+    "map",
+    "stack",
+    "vec2",
+    "vec3",
+    "vec4",
+    "quat",
+    "game_engine_obj",
+    "func",
+    "func_obj",
+    "builtin_func",
+    "file",
+    "name",
+    "byte",
+    "dy_link",
+    "const_member",
+    "thread",
+    "class_define",
+    "const_size",
+    "external_obj",
+    "status_basic_obj",
+    "error_obj",
+    "exception_obj",
+    "zero_division_exception",
+    "null_value_exception",
+    "type_value_exception",
+    "undefined_function_exception",
+    "undefined_var_exception",
+    "undefined_name_exception",
+    "invalid_system_call_argc_exception",
+    "invalid_call_argc_exception",
+	"io_exception",
+    "error_critical",
+    "error_fatal",
+    "vm_error",
+    "invalid_register_error",
+    "none"
 };
+
 typedef struct Sce_Ext_Values {
 	void* ptr__;
 	Sce_Run_Ext_Value_Type ext_type;
@@ -99,8 +182,11 @@ typedef struct Sce_Ctx_Dynamic_Links{
 }Sce_Ctx_Dynamic_Links;
 struct Sce_Run_Base_Type_Value{
 	union{
+		/*none*/
 		void *nnvalue;
+		/*null*/
 		void *nlvalue;
+		/*virtual*/
 		void* vvalue;
 		bool bvalue;
 		uint8_t cvalue;
@@ -115,6 +201,12 @@ struct Sce_Run_Container_Type_Value{
 		struct Sce_List_Array* lavalue;
 		struct Sce_Stacks_Object* stvalue;
 		struct Sce_Bytes * byvalue;
+		struct Sce_Bit_Pack *bpvalue;
+		struct Sce_Bit_Set_Pack *bsvalue;
+		struct Sce_Set_Objects *sovalue;
+		struct Sce_Map_Objects *mpovalue;
+		struct Sce_Deque_Objects *dqovalue;
+		struct Sce_Hash_Objects *hovalue;
 	};
 };
 struct Sce_Run_Resource_Type_Value{
@@ -147,6 +239,31 @@ struct Sce_Run_User_Object_Type_Value{
 		struct Sce_User_Class_Object * objvalue;
 	};
 };
+typedef struct Sce_Run_Status_Type_Value{
+	union {
+		Sce_Status_Base_Objects *sbovalue;
+		Sce_Error_Objects *eovalue;
+		Sce_Zero_Division_Exception *zdevalue;
+		Sce_Null_Value_Exception *nvevalue;
+		Sce_Type_Value_Exception *tvevalue;
+		Sce_Undefined_Function_Exception *ufevalue;
+		Sce_Undefined_Var_Exception *uvevalue;
+		Sce_Undefined_Name_Exception *unevalue;
+		Sce_Invalid_System_Call_Argc_Exception *scaevalue;
+		Sce_Invalid_Call_Argc_Exception *caevalue;
+		Sce_IO_Exception *ioevalue;
+		Sce_VM_Error_Objects *vevalue;
+		Sce_Invalid_Register_Error *rvevalue;
+		Sce_Fatal_Error_Objects *feovalue;
+		Sce_Critical_Error_Objects *ceovalue;
+		Sce_Value_Exception *svevalue;
+		Sce_Argument_Exception *aevalue;
+		Sce_Index_Exception *ievalue;
+		Sce_Definition_Exception *devalue;
+		Sce_Runtime_Exception *revalue;
+		Sce_Memory_Error *mevalue;
+	};
+}Sce_Run_Status_Type_Value;
 
 typedef struct Sce_Run_Values {
 	Sce_Run_Value_Type value_type;
@@ -160,7 +277,9 @@ typedef struct Sce_Run_Values {
 		/*game object*/
 		struct Sce_Run_Game_Object_Type_Value gv_;
 		/*user object*/
-		struct Sce_Run_User_Object_Type_Value ot_;	
+		struct Sce_Run_User_Object_Type_Value ov_;	
+		/*status object*/
+		struct Sce_Run_Status_Type_Value sv_;
 	};
 }Sce_Run_Values;
 
@@ -185,8 +304,16 @@ typedef struct Sce_Virtual_Stack {
 	Sce_Virtual_Memory svm;
 }Sce_Virtual_Stack;
 
+typedef struct Sce_VM_Label_Expect{
+	Sce_Binary_Machine_Instructions * try_label_address_;
+	Sce_Binary_Machine_Instructions ** expect_label_address_;
+	size_t count_;
+	stack_size_t backup_stack_;
+}Sce_VM_Label_Expect;
+
 typedef struct Sce_VM_Overload_Label{
 	Sce_Binary_Machine_Instructions* label_address_;
+	Sce_VM_Label_Expect label_expect;
 	size_t count_;
 }Sce_VM_Overload_Label;
 typedef struct Sce_VM_Label_Table {
@@ -222,7 +349,9 @@ typedef struct Sce_Virtual_Stacks {
 	Sce_Virtual_Memory* stack_mem_;
 	uint32_t stack_size_;
 	uint32_t stack_point_;
+	uint32_t stack_cap_;
 }Sce_Virtual_Stacks;
+
 typedef struct Sce_VM_Symbol_Table {
 	Sce_VM_Label_Table label_table_;
 	Sce_Binary_Machine_Instructions* init_label_;
@@ -240,6 +369,8 @@ typedef struct Sce_Run_VM_Error_Status {
 	uint8_t* error_str;
 	uint8_t error_vm_fallback_code;
 	Sce_Internal_Debugger i_dbg;
+	Sce_Virtual_Register * throw_reg_;
+	int unwind_;
 }Sce_Run_VM_Error_Status;
 typedef struct Sce_Context_Heap_Table{
 	Sce_Label_Context_Heap_Table * heap_;
@@ -250,14 +381,18 @@ typedef struct Sce_Context_Heap{
 	size_t size_;
 	size_t heap_sum_heap_;
 }Sce_Context_Heap;
+
+typedef struct Sce_VM_Context_Status{
+	Sce_Run_VM_Error_Status vm_error_status;
+	Sce_VM_Label_Table_Context* label_context_;
+}Sce_VM_Context_Status;
 typedef struct Sce_Run_VM_Context {
 	Sce_Virtual_Registers svrs_;
 	Sce_VM_Symbol_Table* vm_symbol_;
 	Sce_VM_Symbol_Table* now_vm_symbol_;
-	Sce_Run_VM_Error_Status vm_error_status;
 	Sce_Virtual_Stacks sce_stack_;
 	Sce_Context_Heap c_heap;
-	Sce_VM_Label_Table_Context* label_context_;
+	Sce_VM_Context_Status ctx_status;
 	Sce_Ctx_Dynamic_Links ctx_dy_link;
 	Sce_Const_Member_Access * cmn_;
 	struct Sce_VM_Context * vm_ctx_;
@@ -273,7 +408,6 @@ typedef struct Sce_VM_Context{
 void delete_sce_run_extends_object(Sce_Ext_Values* ext_value);
 static inline void delete_sce_run_virtual_memory(Sce_Virtual_Memory* mem) { s_free(mem);}
 static inline void delete_sce_run_labels(Sce_VM_Label_Table* lb) { s_free(lb->label_);}
-
 sce_si_strap Sce_Virtual_Register* get_svr(Sce_Run_VM_Context* sce_vm_context, uint32_t idx) {
 	if (idx >= SCE_VIRTUAL_REGISTER_MAX_) {
 		idx = (idx - SCE_VIRTUAL_REGISTER_MAX_) + sce_vm_context->sce_stack_.stack_point_;

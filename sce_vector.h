@@ -1,13 +1,6 @@
 #ifndef SCE_VECTOR_H_
 #define SCE_VECTOR_H_
 #ifdef USE_EXPORT_VECTOR
-/**
- * インタフェースごとに実装すること
- * 外部で
- * typedef ライブラリ用 Sce_Vector3でいい
- * あとは
- * 関数も統一すること 
-*/
 
 #else
 #include "ggmath/sgg_vec.h"
@@ -106,16 +99,21 @@ static inline Sce_Const_Member_Access * get_sce_vector3_member(Sce_Vector3_Objec
     return NULL;
 }
 
-//void construct_vec3_vec3(Sce_Run_VM_Error_Status * err_, struct Sce_Context_Heap_Table * heap_, Sce_Virtual_Register * dst, Sce_Virtual_Register * src);
+//void construct_vec3_vec3(Sce_VM_Context_Status * err_, struct Sce_Context_Heap_Table * heap_, Sce_Virtual_Register * dst, Sce_Virtual_Register * src);
 /**
  * vec3 + 1.0 = vec3
  * 1.0 + vec3
 */
-//void add_sce_vector3_vector3(Sce_Run_VM_Error_Status * err_, struct Sce_Context_Heap_Table * heap_, Sce_Virtual_Register * dst, float x_);
+//void add_sce_vector3_vector3(Sce_VM_Context_Status * err_, struct Sce_Context_Heap_Table * heap_, Sce_Virtual_Register * dst, float x_);
 
-void construct_vec3_argc1(Sce_Run_VM_Error_Status * err_, struct Sce_Context_Heap_Table * heap_, Sce_Virtual_Register * dst, Sce_Virtual_Register * src);
+void construct_vec3_argc1(
+    Sce_VM_Context_Status * err_,
+    struct Sce_Context_Heap_Table * heap_,
+    Sce_Virtual_Register * dst,
+    Sce_Virtual_Register * src
+);
 void construct_vec3_argc3(
-    Sce_Run_VM_Error_Status * err_, 
+    Sce_VM_Context_Status * err_, 
     struct Sce_Context_Heap_Table * heap_, 
     Sce_Virtual_Register * dst, 
     Sce_Virtual_Register * src1,

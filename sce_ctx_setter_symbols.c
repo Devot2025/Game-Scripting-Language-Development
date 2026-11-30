@@ -24,6 +24,7 @@ void set_global_label_name_sce_vm(Sce_Run_VM_Context* sce_vm_context) {
 			tmp_ = tmp1_;
 		}
 		(new_ + offset_ + 1)->label_address_ = sce_vm_context->vm_ctx_->inst_;
+		smart_memset_0(&(new_+offset_+1)->label_expect, Sce_VM_Label_Expect, 0);
 		(new_ + offset_ + 1)->count_ = 0;
 		(new_ + offset_)->count_++;
 		symbol_->label_table_.label_ = new_;
@@ -34,12 +35,17 @@ void set_global_label_name_sce_vm(Sce_Run_VM_Context* sce_vm_context) {
 		Sce_VM_Overload_Label * new_ = smart_realloc(Sce_VM_Overload_Label, symbol_->label_table_.label_, symbol_->label_table_.size_ + 1);
 		if(!new_)  goto Alloc_Label;
 		new_[symbol_->label_table_.size_].label_address_ = sce_vm_context->vm_ctx_->inst_;
+		smart_memset_0(&(new_+symbol_->label_table_.size_)->label_expect, Sce_VM_Label_Expect, 0);
+
 		new_[symbol_->label_table_.size_++].count_ = 1;
+
 		symbol_->label_table_.label_ = new_;
 	}
 	return;
 	Alloc_Label:
-	ctx_memory_allocation_failed(sce_vm_context->vm_error_status);
+	access_vm_ctx_for_throw(
+        ctx_memory_allocation_failed,
+            *sce_vm_context);
 
 	/*
 	Sce_Binary_Machine_Instructions** vm_label = smart_realloc(Sce_Binary_Machine_Instructions*, sce_vm_context->root_symbol.label_table_.label_address_, sce_vm_context->root_symbol.label_table_.size_ + 1);
@@ -118,7 +124,7 @@ ctx_error_t set_new_label_vm_context(Sce_Run_VM_Context* vm_context, Sce_Binary_
 		return 2;
 	}
 	else if (is_sce_inst_ope_unique_label((*sce_inst), EXIT_LLABEL_OPE_IDX)) {
-		if(vm_context->label_context_->next_){
+		if(acs_ctx_to_ctx_status(*vm_context).label_context_->next_){
 			restoration_check_event_ctx(vm_context, sce_inst);
 			return 3;
 		}
@@ -139,7 +145,6 @@ Sce_Binary_Machine_Instructions *  set_new_label_vm_context_table(Sce_VM_Label_T
 	Sce_VM_Label_Table_Context* table_ctx = smart_malloc(Sce_VM_Label_Table_Context, 1);
 	if (!table_ctx) return NULL;
 	table_ctx->next_ = *module_;
-	//table_ctx->obj_table_ = NULL;
 	table_ctx->label_address_ = label_;
 	table_ctx->name_ = label_->scope2;
 	(*module_) = table_ctx;
@@ -158,12 +163,7 @@ Sce_Binary_Machine_Instructions *  set_new_init_label_vm_context_table(Sce_VM_La
 }
 
 void set_label_name_sce_vm(Sce_Run_VM_Context* sce_vm_context) {
-	Sce_Built_In_Label* built_in = search_built_in_label_name(
-		&sce_vm_context->vm_symbol_->built_in_table, 
-		sce_vm_context->vm_ctx_->inst_->scope2
-	);
 	Sce_VM_Symbol_Table * symbol_ = sce_vm_context->vm_symbol_;
-	if (built_in) goto Sce_Error_Label;
 	ctx_error_t res_ = false;
 	size_t offset_ = search_label_name(&symbol_->label_table_, sce_vm_context->vm_ctx_->inst_->scope2, &res_);
 	if(!res_){
@@ -186,6 +186,7 @@ void set_label_name_sce_vm(Sce_Run_VM_Context* sce_vm_context) {
 
 		(new_ + offset_ + 1)->label_address_ = sce_vm_context->vm_ctx_->inst_;
 		(new_ + offset_ + 1)->count_ = 0;
+		smart_memset_0(&(new_+offset_+1)->label_expect, Sce_VM_Label_Expect, 0);
 		(new_ + offset_)->count_++;
 		symbol_->label_table_.label_ = new_;
 		symbol_->label_table_.size_++;
@@ -195,6 +196,8 @@ void set_label_name_sce_vm(Sce_Run_VM_Context* sce_vm_context) {
 		Sce_VM_Overload_Label * new_ = smart_realloc(Sce_VM_Overload_Label, symbol_->label_table_.label_, symbol_->label_table_.size_ + 1);
 		if(!new_)  goto Alloc_Label;
 		new_[symbol_->label_table_.size_].label_address_ = sce_vm_context->vm_ctx_->inst_;
+		smart_memset_0(&(new_+symbol_->label_table_.size_)->label_expect, Sce_VM_Label_Expect, 0);
+
 		new_[symbol_->label_table_.size_++].count_ = 1;
 		symbol_->label_table_.label_ = new_;
 		
@@ -206,11 +209,15 @@ void set_label_name_sce_vm(Sce_Run_VM_Context* sce_vm_context) {
 	return;
 
 	Alloc_Label:
-	ctx_memory_allocation_failed(sce_vm_context->vm_error_status);
+	
+	access_vm_ctx_for_throw(
+        ctx_memory_allocation_failed,
+            *sce_vm_context);
+
 	return;
 	Sce_Error_Label:
 	ctx_built_in_redefine_failed(
-		sce_vm_context->vm_error_status,
+		sce_vm_context->ctx_status.vm_error_status,
 		sce_vm_context->vm_symbol_->module_name_,
 		sce_vm_context->vm_ctx_->inst_->scope2
 	);
@@ -246,7 +253,13 @@ void set_module_name_sce_vm(Sce_Run_VM_Context* sce_vm_context) {
 		new_vm_module->module_name_ = sce_vm_context->vm_ctx_->inst_->scope2;
 		if (!new_vm_module->module_name_) {
 			s_free(new_vm_module);
-			ctx_memory_allocation_failed(sce_vm_context->vm_error_status);
+					
+			
+			access_vm_ctx_for_throw(
+				ctx_memory_allocation_failed,
+					*sce_vm_context);
+
+
 			return;
 		}
 
@@ -254,7 +267,11 @@ void set_module_name_sce_vm(Sce_Run_VM_Context* sce_vm_context) {
 		sce_vm_context->vm_symbol_ = new_vm_module;
 	}
 	else {
-		ctx_event_name_failed(sce_vm_context->vm_error_status, sce_vm_context->vm_ctx_->inst_->scope2);
+		
+			access_vm_ctx_for_throw(
+				ctx_event_name_failed,
+					*sce_vm_context,
+		sce_vm_context->vm_ctx_->inst_->scope2);
 
 	}
 }
@@ -262,13 +279,13 @@ void set_module_name_sce_vm(Sce_Run_VM_Context* sce_vm_context) {
 Sce_Binary_Machine_Instructions* set_start_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_VM_Symbol_Table* module_) {
 	if (!module_->label_table_.size_) return NULL;
 	if (module_->u_label_address_) {
-		sce_vm_context->label_context_ = smart_malloc(Sce_VM_Label_Table_Context, 1);
-		if(!sce_vm_context->label_context_) return NULL;
-		sce_vm_context->label_context_->label_address_ = module_->u_label_address_;
-		sce_vm_context->label_context_->next_ = NULL;
-		sce_vm_context->label_context_->stack_point = 0;
-		sce_vm_context->label_context_->stack_point_ = 0;
-		sce_vm_context->label_context_->name_ = module_->u_label_address_->scope2;
+		acs_ctx_to_ctx_status(*sce_vm_context).label_context_ = smart_malloc(Sce_VM_Label_Table_Context, 1);
+		if(!acs_ctx_to_ctx_status(*sce_vm_context).label_context_) return NULL;
+		acs_ctx_to_ctx_status(*sce_vm_context).label_context_->label_address_ = module_->u_label_address_;
+		acs_ctx_to_ctx_status(*sce_vm_context).label_context_->next_ = NULL;
+		acs_ctx_to_ctx_status(*sce_vm_context).label_context_->stack_point = 0;
+		acs_ctx_to_ctx_status(*sce_vm_context).label_context_->stack_point_ = 0;
+		acs_ctx_to_ctx_status(*sce_vm_context).label_context_->name_ = module_->u_label_address_->scope2;
 		return module_->u_label_address_ + 1;
 	}
 	ctx_error_t res_ = false;
@@ -278,14 +295,14 @@ Sce_Binary_Machine_Instructions* set_start_vm_context(Sce_Run_VM_Context* sce_vm
 	
 	Sce_VM_Label_Table_Context* table_ctx = smart_malloc(Sce_VM_Label_Table_Context, 1);
 	if (!table_ctx) return NULL;
-	table_ctx->next_ = sce_vm_context->label_context_;
+	table_ctx->next_ = acs_ctx_to_ctx_status(*sce_vm_context).label_context_;
 
 	table_ctx->label_address_ = label_;
 	table_ctx->stack_point = 0;
 
 	table_ctx->stack_point_ = 0;
 	table_ctx->name_ = label_->scope2;
-	sce_vm_context->label_context_ = table_ctx;
+	acs_ctx_to_ctx_status(*sce_vm_context).label_context_ = table_ctx;
 	sce_vm_context->now_vm_symbol_ = module_;
 	
 	return label_ + 1;

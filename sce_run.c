@@ -26,6 +26,7 @@ static void new_sce_vm_context(Sce_VM_Context * vm_ctx, Sce_Binary_Section inst_
 	vm_ctx->bytecode_ = inst_;
 	vm_ctx->inst_ = inst_.instructions;
 	smart_memset_0(&vm_ctx->root_symbol_, Sce_VM_Symbol_Table, 1);
+
 	sce_thread_cond_dynamic_initalized(vm_ctx->thread_.cond_);
 	sce_thread_lock_dynamic_initalized(vm_ctx->thread_.gc_lock_);
 	sce_thread_lock_dynamic_initalized(vm_ctx->thread_.lock_fld_);
@@ -34,6 +35,8 @@ static void new_sce_vm_context(Sce_VM_Context * vm_ctx, Sce_Binary_Section inst_
 	vm_ctx->thread_.thread_count = vm_ctx->thread_.wait_count = 0;
 	smart_memset_0(&vm_ctx->ctx_, Sce_Run_VM_Context, 1);
 	vm_ctx->ctx_.vm_ctx_ = vm_ctx;
+	acs_ctx_to_ctx_status(vm_ctx->ctx_).vm_error_status.throw_reg_ = &access_vm_ctx_svrr(vm_ctx->ctx_);
+
 }
 
 static Sce_Binary_Machine_Instructions* get_name_init_label_vm_context(Sce_Run_VM_Context* sce_vm_context) {
@@ -41,10 +44,10 @@ static Sce_Binary_Machine_Instructions* get_name_init_label_vm_context(Sce_Run_V
 }
 #include "setjmp.h"
 static void end_test_stack_memory_valid(Sce_Run_VM_Context * vm_){
-	if(vm_->vm_error_status.error_str) return;
+	if(acs_ctx_to_ctx_status(*vm_).vm_error_status.unwind_ != 0) return;
 	if(vm_->sce_stack_.stack_mem_ || vm_->sce_stack_.stack_point_ || vm_->sce_stack_.stack_size_) {
 		printf("\nDETECTED INVALID STACK MEMORY...\n\n");
-		test_foo_failed(vm_->vm_error_status);
+		printf("\nADDRESS%p SP %"PRIu32" SZ %"PRIu32"\n\n", vm_->sce_stack_.stack_mem_, vm_->sce_stack_.stack_point_, vm_->sce_stack_.stack_size_);
 		abort();
 	}
 }
@@ -117,7 +120,7 @@ void run_sce_vm_context_basic(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Mac
 			) {
 				
 		case E_SCE_BINARY_INST_ADD__:
-			add_sce_vm_context(sce_vm_context, sce_inst);
+			add_sce_vm_context(sce_vm_context, &sce_inst);
 			break;
 		case E_SCE_BINARY_INST_SUB__:
 			sub_sce_vm_context(sce_vm_context, sce_inst);
@@ -233,13 +236,16 @@ void run_sce_vm_context_basic(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Mac
 			i = set_new_label_vm_context(sce_vm_context, &sce_inst);
 
 			if (i == -2) {
-				ctx_label_define_failed(sce_vm_context->vm_error_status, sce_inst->ope1);
+				access_vm_ctx_for_throw(
+					ctx_label_define_failed, *sce_vm_context, sce_inst->ope1);
 			}
 			else if (i == -3) {
-				ctx_invalid_value_failed(sce_vm_context->vm_error_status);
+				access_vm_ctx_for_throw(
+				ctx_invalid_value_failed,*sce_vm_context);
 			}
 			else if (i == -1) {
-				ctx_memory_allocation_failed(sce_vm_context->vm_error_status);
+				access_vm_ctx_for_throw(
+				ctx_memory_allocation_failed, *sce_vm_context);
 			}
 			else if (i == 1) {
 				continue;
@@ -344,7 +350,6 @@ void run_sce_vm_context_basic(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Mac
 			nfrmov_sce_vm(sce_vm_context, sce_inst);
 			break;
 		case E_SCE_BINARY_INST_AMOV__:
-
 			amov_sce_vm(sce_vm_context, sce_inst);
 			break;
 		case E_SCE_BINARY_INST_FILED_CHECKER__:
@@ -359,11 +364,12 @@ void run_sce_vm_context_basic(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Mac
 		default:
 			break;
 		}
-		if (sce_vm_context->vm_error_status.error_str) {
-
-			runtime_serious_error_process(sce_vm_context, sce_inst);
-
-			break;
+		if (acs_ctx_to_ctx_status(*sce_vm_context).vm_error_status.unwind_ != 0) {
+			if(!exception_unwind_process(sce_vm_context, &sce_inst)){
+				runtime_serious_error_process(sce_vm_context, sce_inst);
+				break;
+			}
+			acs_ctx_to_ctx_status(*sce_vm_context).vm_error_status.unwind_ = 0;
 		}
 		sce_vm_thread_wait(sce_vm_context);
 		sce_inst++;
@@ -377,7 +383,8 @@ void owner_mov_root_heap(Sce_VM_OS_Thread * th_) {
 	if(th_ctx_->c_heap.h_table_->size_){
 		Sce_Label_Context_Heap_Table * h_ = smart_realloc(Sce_Label_Context_Heap_Table, root_ctx_->c_heap.h_table_->heap_, root_ctx_->c_heap.h_table_->size_ + th_ctx_->c_heap.h_table_->size_);
 		if(!h_){
-			ctx_memory_allocation_failed(th_ctx_->vm_error_status);
+			access_vm_ctx_for_throw(
+			ctx_memory_allocation_failed,*th_ctx_);
 		}
 		else{
 			smart_memcpy_p(h_ + root_ctx_->c_heap.h_table_->size_, th_ctx_->c_heap.h_table_, Sce_Label_Context_Heap_Table, th_ctx_->c_heap.h_table_->size_);
@@ -397,7 +404,8 @@ void * run_sce_vm_context_thread(void * argc) {
 	Sce_Binary_Machine_Instructions* sce_inst = th_->inst_;
 	Sce_Context_Heap_Table * h_ = new_sce_context_heap_table(sce_vm_context->c_heap.h_table_, sce_vm_context->c_heap.size_);
 	if(!h_){
-		ctx_memory_allocation_failed(sce_vm_context->vm_error_status);
+			access_vm_ctx_for_throw(
+		ctx_memory_allocation_failed, *sce_vm_context);
 		sce_thread_idle_lock(acs_ctx_to_thread(*sce_vm_context).lock_);
 		acs_ctx_to_thread(*sce_vm_context).thread_count--;
 		sce_thread_idle_unlock(acs_ctx_to_thread(*sce_vm_context).lock_);
@@ -405,7 +413,7 @@ void * run_sce_vm_context_thread(void * argc) {
 		return NULL;
 	}
 	
-	Sce_Binary_Machine_Instructions* next_ = set_new_label_vm_context_table(&sce_vm_context->label_context_, sce_inst);
+	Sce_Binary_Machine_Instructions* next_ = set_new_label_vm_context_table(&acs_ctx_to_ctx_status(*sce_vm_context).label_context_, sce_inst);
 	run_sce_vm_context_basic(sce_vm_context, next_);
 	owner_mov_root_heap(th_);
 	
@@ -420,6 +428,7 @@ void run_sce_vm_context_create_thread(Sce_VM_Context_Thread_ * th_, Sce_Run_VM_C
 	
 }
 void run_sce_vm_context_thread_basic(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Machine_Instructions* sce_inst) {
+	
 	run_sce_vm_context_basic(sce_vm_context, sce_inst);
 	end_test_stack_memory_valid(sce_vm_context);
 }
@@ -428,16 +437,14 @@ void run_sce_vm_context_thread_basic(Sce_Run_VM_Context* sce_vm_context, Sce_Bin
 static void global_start_sce_vm_context(Sce_Run_VM_Context* sce_vm_context) {
 	Sce_VM_Symbol_Table* global_module_ = get_global_module_symbol_table(*sce_vm_context);
 	sce_vm_context->now_vm_symbol_ = global_module_;
-	(void)set_new_init_label_vm_context_table(&sce_vm_context->label_context_, sce_vm_context->now_vm_symbol_->init_label_);
-	if(sce_vm_context->vm_error_status.error_str) return;
+	(void)set_new_init_label_vm_context_table(&acs_ctx_to_ctx_status(*sce_vm_context).label_context_, sce_vm_context->now_vm_symbol_->init_label_);
 	sce_vm_context->c_heap.h_table_ = new_sce_context_heap_table(NULL, 0);
 	sce_vm_context->c_heap.size_++;
 	sce_vm_context->c_heap.heap_sum_heap_ = 0;
 	
 	run_sce_vm_context_thread_basic(sce_vm_context, global_module_->init_label_);
-	if(sce_vm_context->vm_error_status.error_str) return;
 	check_init_label_(*sce_vm_context);
-	sce_vm_context->label_context_ = NULL;
+	acs_ctx_to_ctx_status(*sce_vm_context).label_context_ = NULL;
 }
 void set_vm_ctx_dy_link(Sce_Run_VM_Context * sce_vm_ctx){
 	sce_vm_ctx->ctx_dy_link = new_dynamic_link(sce_vm_ctx->vm_ctx_->bytecode_.d_count, sce_vm_ctx->vm_ctx_->bytecode_.os_dy_link);
@@ -454,26 +461,28 @@ void set_vm_ctx_dy_link(Sce_Run_VM_Context * sce_vm_ctx){
 }
 void start_sce_vm_context(Sce_VM_Context * vm_ctx_, Sce_Binary_Section sce_vm_inst) {
 	new_sce_vm_context(vm_ctx_, sce_vm_inst);	
+
 	set_vm_ctx_dy_link(&vm_ctx_->ctx_);	
 	run_collect_label_sce_vm_context(&vm_ctx_->ctx_);
 	global_start_sce_vm_context(&vm_ctx_->ctx_);
 	set_global_built_in_function(&vm_ctx_->ctx_);
+	
 }
 
 void run_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, const uint8_t* name_) {
-	if(sce_vm_context->vm_error_status.error_str) return;
+
 	Sce_VM_Symbol_Table* module_ = get_module_symbol_table(sce_vm_context, name_);
 	sce_vm_context->c_heap.heap_sum_heap_ = 0;
 	if (!module_) return;
 	Sce_Binary_Machine_Instructions* sce_name_init_inst = module_->init_label_;
 	if (sce_name_init_inst) {
 		sce_vm_context->now_vm_symbol_ = module_;
-		(void)set_new_init_label_vm_context_table(&sce_vm_context->label_context_, sce_vm_context->now_vm_symbol_->init_label_);
+		(void)set_new_init_label_vm_context_table(&acs_ctx_to_ctx_status(*sce_vm_context).label_context_, sce_vm_context->now_vm_symbol_->init_label_);
 		run_sce_vm_context_thread_basic(sce_vm_context, sce_name_init_inst);
-		if(sce_vm_context->vm_error_status.error_str) return;
 		sce_vm_context->now_vm_symbol_->init_label_ = NULL;
-		sce_vm_context->label_context_ = NULL;
+		acs_ctx_to_ctx_status(*sce_vm_context).label_context_ = NULL;
 	}
+
 	sce_vm_context->c_heap.heap_sum_heap_ = 0;
 	Sce_Binary_Machine_Instructions* sce_inst = set_start_vm_context(sce_vm_context, module_);
 	run_sce_vm_context_thread_basic(sce_vm_context, sce_inst);
@@ -548,8 +557,8 @@ sce_vm_ope_min_t direct_name_modules_sce_vm_context(Sce_Run_VM_Context* sce_vm_c
 	if(!ins) return -2;
 
 	if (ins->ope1 != argc + 1) {
-		ctx_function_argc_failed(		
-			sce_vm_context->vm_error_status,
+		access_vm_ctx_for_throw(
+		ctx_function_argc_failed, *sce_vm_context,
 			ins->scope2,
 			(uint32_t)argc,
 			ins->ope1
@@ -559,14 +568,15 @@ sce_vm_ope_min_t direct_name_modules_sce_vm_context(Sce_Run_VM_Context* sce_vm_c
 
 	Sce_Context_Heap_Table * h_ = new_sce_context_heap_table(sce_vm_context->c_heap.h_table_, sce_vm_context->c_heap.size_);
 	if(!h_){		
-		ctx_memory_allocation_failed(sce_vm_context->vm_error_status);
+		access_vm_ctx_for_throw(
+		ctx_memory_allocation_failed, *sce_vm_context);
 		return -5;
 	}
 
 
 	sce_vm_context->c_heap.h_table_ = h_;
 	sce_vm_context->c_heap.size_++;
-	Sce_Binary_Machine_Instructions* next_ = set_new_label_vm_context_table(&sce_vm_context->label_context_, ins);
+	Sce_Binary_Machine_Instructions* next_ = set_new_label_vm_context_table(&acs_ctx_to_ctx_status(*sce_vm_context).label_context_, ins);
 	if(!next_) return -6;
 	if(SCE_VIRTUAL_GENERAL_REGISTER_MAX >= 2 + argc){
 		

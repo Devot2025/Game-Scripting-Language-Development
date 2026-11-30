@@ -2,7 +2,7 @@
 #define _SCE_IR_DEBUG_H_
 #include "sce_ir.h"
 #define GET_PRINT_STR_SVR(idx) "SVR%"PRIu32" ", idx
-#define GET_PRINT_STR_SVSP(idx) "SP+%"PRIu32" ", idx
+#define GET_PRINT_STR_SVSP(idx) "[SP+%"PRIu32"] ", idx
 static inline void putchar_sce_char(uint8_t buf){
 	if(buf == '\n') {
 		putchar('\\');

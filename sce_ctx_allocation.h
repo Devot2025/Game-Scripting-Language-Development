@@ -37,13 +37,13 @@ static void rralloc_sce_vm_context_local(Sce_Run_VM_Context* sce_vm_context, Sce
 	Sce_Virtual_Register* svr1 =
 		get_svr(sce_vm_context, sce_inst->ope1);
 	Sce_Virtual_Register* svr2 = NULL;
-	if(!sce_vm_context->label_context_->next_) {
+	if(!acs_ctx_to_ctx_status(*sce_vm_context).label_context_->next_) {
 		svr2 =
 		get_svr(sce_vm_context, sce_inst->ope2);
 	}
 	else{
 		uint32_t stack_cache_ = sce_vm_context->sce_stack_.stack_point_;
-		sce_vm_context->sce_stack_.stack_point_ = sce_vm_context->label_context_->next_->stack_point_;
+		sce_vm_context->sce_stack_.stack_point_ = acs_ctx_to_ctx_status(*sce_vm_context).label_context_->next_->stack_point_;
 		svr2 = get_svr(sce_vm_context, sce_inst->ope2);
 		sce_vm_context->sce_stack_.stack_point_ = stack_cache_;
 	}

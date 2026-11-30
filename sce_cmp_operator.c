@@ -325,12 +325,12 @@ void leq_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Machine_I
 
 	}
 	if (i == VALUE_IS_LEFT_ERROR_PROCESS) {
-		ctx_operator_null_failed(sce_vm_context->vm_error_status, "left");
+		access_vm_ctx_for_throw(ctx_operator_null_failed, *sce_vm_context, "left");
 		return;
 
 	}
 	if (i == VALUE_IS_RIGHT_ERROR_PROCESS) {
-		ctx_operator_null_failed(sce_vm_context->vm_error_status, "right");
+		access_vm_ctx_for_throw(ctx_operator_null_failed, *sce_vm_context, "right");
 		return;
 
 	}
@@ -363,12 +363,13 @@ void eq_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Machine_In
 		set_register_bool_value(*svrr, to_eq_value_sce_memory(tmp_svr1, tmp_svr2));
 	}
 	if (i == VALUE_IS_LEFT_ERROR_PROCESS) {
-		ctx_operator_null_failed(sce_vm_context->vm_error_status, "left");
+		access_vm_ctx_for_throw(ctx_operator_null_failed, *sce_vm_context, "left");
+		
 		return;
 
 	}
 	if (i == VALUE_IS_RIGHT_ERROR_PROCESS) {
-		ctx_operator_null_failed(sce_vm_context->vm_error_status, "right");
+		access_vm_ctx_for_throw(ctx_operator_null_failed, *sce_vm_context, "right");
 
 		return;
 
@@ -402,10 +403,10 @@ void neq_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Machine_I
 		set_register_bool_value(*svrr, !to_eq_value_sce_memory(tmp_svr1, tmp_svr2));
 	}
 	else if (i == VALUE_IS_LEFT_ERROR_PROCESS) {
-		ctx_operator_null_failed(sce_vm_context->vm_error_status, "left");
+		access_vm_ctx_for_throw(ctx_operator_null_failed, *sce_vm_context, "left");
 	}
 	else if (i == VALUE_IS_RIGHT_ERROR_PROCESS) {
-		ctx_operator_null_failed(sce_vm_context->vm_error_status, "right");
+		access_vm_ctx_for_throw(ctx_operator_null_failed, *sce_vm_context, "right");
 	}
 	else if (i == VALUE_IS_CMP_STRING_PROCESS) {
 		set_register_bool_value(*svrr, !is_same_u8_string_buffers(&access_svr_ssvalue(*tmp_svr1), &access_svr_ssvalue(*tmp_svr2)));
@@ -435,13 +436,13 @@ void ls_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Machine_In
 
 	}
 	if (i == VALUE_IS_LEFT_ERROR_PROCESS) {
-		ctx_operator_null_failed(sce_vm_context->vm_error_status, "left");
+		access_vm_ctx_for_throw(ctx_operator_null_failed, *sce_vm_context, "left");
 
 		return;
 
 	}
 	if (i == VALUE_IS_RIGHT_ERROR_PROCESS) {
-		ctx_operator_null_failed(sce_vm_context->vm_error_status, "right");
+		access_vm_ctx_for_throw(ctx_operator_null_failed, *sce_vm_context, "right");
 
 		return;
 
@@ -477,13 +478,13 @@ void gt_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Machine_In
 		set_register_bool_value(*svrr, to_gt_value_sce_memory(tmp_svr1, tmp_svr2));
 	}
 	if (i == VALUE_IS_LEFT_ERROR_PROCESS) {
-		ctx_operator_null_failed(sce_vm_context->vm_error_status, "left");
+		access_vm_ctx_for_throw(ctx_operator_null_failed, *sce_vm_context, "left");
 
 		return;
 
 	}
 	if (i == VALUE_IS_RIGHT_ERROR_PROCESS) {
-		ctx_operator_null_failed(sce_vm_context->vm_error_status, "right");
+		access_vm_ctx_for_throw(ctx_operator_null_failed, *sce_vm_context, "right");
 
 		return;
 
@@ -504,7 +505,7 @@ void geq_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Machine_I
 	Sce_Virtual_Register* svrr = get_svr(sce_vm_context, SCE_VIRTUAL_REGISTER_CMP_RETURN);
 	if (is_svr_value_type(*svr1, E_Sce_Run_Mem_Value)) tmp_svr1 = access_svr_mvalue(*tmp_svr1);
 	if (is_svr_value_type(*svr2, E_Sce_Run_Mem_Value)) tmp_svr2 = access_svr_mvalue(*tmp_svr2);
-	sce_resolve_builtin_register_type(tmp_svr1);/**２つレジスタがbuiltinの場合、解決する*/
+	sce_resolve_builtin_register_type(tmp_svr1);
 	sce_resolve_builtin_register_type(tmp_svr2);
 	sce_vm_ope_min_t i = is_valid_cmp_value_type(tmp_svr1, tmp_svr2);
 	if (i == VALUE_IS_CMP_ALWAYS_FALSE) {
@@ -518,13 +519,13 @@ void geq_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Machine_I
 
 	}
 	if (i == VALUE_IS_LEFT_ERROR_PROCESS) {
-		ctx_operator_null_failed(sce_vm_context->vm_error_status, "left");
+		access_vm_ctx_for_throw(ctx_operator_null_failed, *sce_vm_context, "left");
 
 		return;
 
 	}
 	if (i == VALUE_IS_RIGHT_ERROR_PROCESS) {
-		ctx_operator_null_failed(sce_vm_context->vm_error_status, "right");
+		access_vm_ctx_for_throw(ctx_operator_null_failed, *sce_vm_context, "right");
 
 		return;
 
@@ -542,7 +543,7 @@ void test_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Machine_
 	
 	switch (access_svr_value(*svr1).value_type){
 	case E_Sce_Run_Null_Value:
-		ctx_operator_null_failed(sce_vm_context->vm_error_status, "left");
+		access_vm_ctx_for_throw(ctx_operator_null_failed, *sce_vm_context, "left");
 		break;
 	case E_Sce_Run_Virtual_Value:
 		set_register_bool_value(*svrr, false);
@@ -610,10 +611,12 @@ void logical_not_sce_vm_context(Sce_Run_VM_Context* vm_context, Sce_Binary_Machi
 	case E_Sce_Run_Array_Value:
 		break;
 	case E_Sce_Run_Null_Value:
-		ctx_logical_null_failed(vm_context->vm_error_status);
+		access_vm_ctx_for_throw(ctx_logical_null_failed, *vm_context);
+
 		return;
 	default:
-		ctx_logical_unsupported_failed(vm_context->vm_error_status);
+		access_vm_ctx_for_throw(ctx_logical_unsupported_failed, *vm_context);
+
 		return;
 	}
 	if(is_svr_type(result, E_Sce_Run_Const_Member_Value)) {
@@ -631,7 +634,7 @@ void bitwise_not_sce_vm_context(Sce_Run_VM_Context* vm_context, Sce_Binary_Machi
 	Sce_Virtual_Register* result = get_svr(vm_context, inst_->ope1);
 	if (is_svr_type(value, E_Sce_Run_Mem_Value)) value = access_svr_mvalue(*value);
 	if (!is_svr_type(value, E_Sce_Run_Int_Value)) {
-		ctx_bitwise_not_integer_failed(vm_context->vm_error_status);
+		access_vm_ctx_for_throw(ctx_bitwise_not_integer_failed, *vm_context);
 		return;
 	}
 	if(is_svr_type(result, E_Sce_Run_Const_Member_Value)){
@@ -649,15 +652,14 @@ bool get_bitwise_integer_operand(
 ) {
 	Sce_Virtual_Register* reg = get_svr(vm_context, register_index);
 	if (!reg) {
-		ctx_invalid_register_failed(vm_context->vm_error_status, register_index);
+		access_vm_ctx_for_throw(ctx_invalid_register_failed, *vm_context, register_index);
 		//get_vm_error_status(*vm_context, "bitwise operation received an invalid register.");
 		return false;
 	}
 	reg = sce_resolve_register_type(reg);
 	sce_resolve_builtin_register_type(reg);
 	if (!reg || !is_svr_type(reg, E_Sce_Run_Int_Value)) {
-
-		ctx_bitwise_integer_failed(vm_context->vm_error_status);
+		access_vm_ctx_for_throw(ctx_bitwise_integer_failed, *vm_context);
 		return false;
 	}
 	*value = access_svr_ivalue(*reg);
@@ -686,8 +688,8 @@ void bitwise_sce_vm_context(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_I
 	case E_SCE_BINARY_INST_SHL__:
 	case E_SCE_BINARY_INST_SHR__:
 		if (right < 0 || right >= (int64_t)(sizeof(uint64_t) * CHAR_BIT)) {
+		access_vm_ctx_for_throw(ctx_shift_between_failed, *vm_context);
 			
-			ctx_shift_between_failed(vm_context->vm_error_status);
 			return;
 		}
 		if (inst->sce_bmr_code == E_SCE_BINARY_INST_SHL__)
@@ -701,5 +703,7 @@ void bitwise_sce_vm_context(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_I
 	}
 	Sce_Virtual_Register* destination = get_svr(vm_context, inst->ope1);
 	if (destination) set_register_int_value(*destination, (int64_t)result);
-	else  ctx_invalid_register_failed(vm_context->vm_error_status, inst->ope1);
+	else  
+		access_vm_ctx_for_throw(ctx_invalid_register_failed, *vm_context, inst->ope1);
+
 }
