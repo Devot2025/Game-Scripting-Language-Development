@@ -366,6 +366,7 @@ static bool exception_unwind_process(Sce_Run_VM_Context * ctx_, Sce_Binary_Machi
             Sce_Virtual_Register * svr1 = get_svr(ctx_, (*sce_inst)->ope1);
             *svr1 = access_vm_ctx_svr(*ctx_, SCE_VIRTUAL_REGISTER_RETURN);
         }
+        lt_ = acs_ctx_to_ctx_status(*ctx_).label_context_->next_;
     }
 
     return false;

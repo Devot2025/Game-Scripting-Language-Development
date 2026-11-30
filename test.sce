@@ -1,29 +1,62 @@
-obj print(obj s){
-	return __write__(stdout, s);
+﻿using::event<"test1">;
+using::dl_sys<"link/libsce_math">;
+name EVENT2{
+	obj player_name = "JOHN";
+	obj health = 200;
+	obj attack = 20;
+	obj get_health(){
+		return health;
+	}
+	obj get_health(obj i){
+		return i;
+	}
 }
-obj println(obj s){
-	return __write__(stdout, s + "\n");
-}
-obj scan(){
-	return __read__(stdin);
-}
-obj add(obj a, obj b){
-	return a + b;
+name MATH{
+	obj sin(obj r) link libsce_math::sce_sin;
+	obj exp(obj r) link libsce_math::sce_exp;
 }
 name EVENT1{
+	obj tp = __open__("TEST1.txt", "w");
+	obj ts = {1,2,3,4,5};
+	obj u = 0;
+	obj func(obj t2){
+		t2();
+		return ::EVENT2;
+	}
+	obj func1(obj h){
+		return __write__(stdout, h + 1);
+	}
+	obj func2(){
+		obj t = fld::u;
+		println(t);
+		return %func;
+	}
+	obj func3(){
+		@ ZERO DIVIDE
+		obj t4 = vec3(1.0) / 0.0;
+		println("DEBUG");
+		return 1;
+	}
+	obj func4(obj u) ope +{
+		println("OK!");
+		return 1+u;
+	}
 	start{
-		obj test = 0;
-		obj i = {test,6,2,3,1,7};
-		obj idx = 0;
-		obj sum = 0;
-		while(idx < i.size()){
-			sum += i[idx];
-			idx += 1;
-		}
-		obj ave = sum / i.size();
-		print("DATA SUM ");
+		obj t3 = %EVENT2::get_health;
+		obj t2 = ::EVENT1;
+		u = t2 + func3();
+		u += func4(1) + t3();
+		println("DEBUG:"+u);
+		ts.append(func2());
+		obj t1 = ts[ts.size() - 1];
+		t1 = t1(%func3);
+		obj sum = 1 + 1 + t1::get_health();
 		println(sum);
-		print("DATA AVE ");
-		println(ave);
+		for(obj i = 0; i < ts.size() - 1; ++i){
+			sum += ts[i] * i;
+		}
+		println(MATH::sin(1.0));
+		println(MATH::exp(2.0));
+		println(System::os_name);
 	}
 }
