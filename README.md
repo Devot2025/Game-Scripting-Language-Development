@@ -5,18 +5,15 @@ Speed Charm Event is a game scripting language designed for game development.
 
 ### Implemented
 
-- Basic arithmetic operations (`+`, `-`, `*`, `/`, `%`)
-- System calls:
-  - `__write__`
-  - `__read__`
-  - `__open__`
-
-### Not Implemented
-
-- Function bytecode generation
-- Function execution
-- Remaining system calls
-
+name TEST{
+    obj u = {1,1,1,1};
+    obj func(obj i){
+      obj t1 = 0;
+    }
+    start{
+        obj i = %func;
+    }
+}
 ## Test
 
 Example script:
@@ -24,4 +21,3 @@ Example script:
 ```text
 test.sce
 ```
-Partial memory deallocation is not yet implemented.
