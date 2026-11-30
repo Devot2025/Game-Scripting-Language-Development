@@ -167,7 +167,6 @@ static void delete_run_vm_symbols(Sce_VM_Symbol_Table * ctx_, bool is_root){
 }
 
 static void delete_run_vm_ctx(Sce_Run_VM_Context * ctx_){
-    s_free(ctx_->ctx_status.vm_error_status.error_str);
     Sce_VM_Symbol_Table * symbols = ctx_->vm_symbol_;
     //delete_sce_run_dynamic_link(ctx_->bytecode_.d_count, ctx_->bytecode_.os_dy_link);
     delete_ctx_dynamic_link(&ctx_->ctx_dy_link);
@@ -224,6 +223,14 @@ static void runtime_error_gc_general_register(Sce_Run_VM_Context* sce_vm_context
 	Sce_Virtual_Stacks* sm = &sce_vm_context->sce_stack_;
     s_free(sm->stack_mem_);
     sm->stack_point_ = sm->stack_size_ = 0;
+    
+    Sce_VM_Label_Table_Context * st_ = sce_vm_context->ctx_status.label_context_;
+    while(st_){
+        Sce_VM_Label_Table_Context * st1_ = st_->next_;
+        s_free(st_);
+        st_ = st1_;
+    }
+    sce_vm_context->ctx_status.label_context_ = NULL;
 }
 
 static void runtime_root_exception_process(Sce_Run_VM_Context * ctx_, FILE * fp){
@@ -368,7 +375,7 @@ static bool exception_unwind_process(Sce_Run_VM_Context * ctx_, Sce_Binary_Machi
         }
         lt_ = acs_ctx_to_ctx_status(*ctx_).label_context_->next_;
     }
-
+    
     return false;
 }
 
