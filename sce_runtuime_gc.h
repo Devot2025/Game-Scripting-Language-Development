@@ -348,12 +348,45 @@ static bool exception_unwind_process(Sce_Run_VM_Context * ctx_, Sce_Binary_Machi
      * R0 = R128
      * CATCH:
     */
-    Sce_VM_Label_Table_Context* lt_ = acs_ctx_to_ctx_status(*ctx_).label_context_->next_;
+   Sce_VM_Label_Table_Context*
+    lt_ = acs_ctx_to_ctx_status(*ctx_).label_context_->next_;
+
     while(lt_){
+
         *sce_inst = acs_ctx_to_ctx_status(*ctx_).label_context_->next_->label_address_;
         if((*sce_inst)->sce_bmr_code == E_SCE_BINARY_INST_INDIRECT_CALL__ || (*sce_inst)->sce_bmr_code == E_SCE_BINARY_INST_CALL__){
             ctx_->sce_stack_.stack_point_ = acs_ctx_to_ctx_status(*ctx_).label_context_->next_->stack_point;
             run_vm_context_symbol(ctx_);
+        }
+        else if((*sce_inst)->sce_bmr_code == E_SCE_BINARY_INST_FILED_CHECKER__){
+            Sce_VM_Label_Table_Context * ctx_label_ = acs_ctx_to_ctx_status(*ctx_).label_context_->next_;
+            ctx_->sce_stack_.stack_point_ = acs_ctx_to_ctx_status(*ctx_).label_context_->next_->stack_point;
+            acs_ctx_to_ctx_status(*ctx_).label_context_->next_ = NULL;
+            s_free(acs_ctx_to_ctx_status(*ctx_).label_context_);
+            acs_ctx_to_ctx_status(*ctx_).label_context_ = ctx_label_;
+            Sce_Binary_Machine_Instructions* inst = ctx_label_->label_address_;
+            uint32_t i_ = 0;
+            if(inst->ope1 < inst->ope2) i_++;
+            size_t sub_size_ = inst->ope1 + i_ + 1;
+            smart_memcpy_p(svrs_access_begin(ctx_->svrs_.svr), ctx_->sce_stack_.stack_mem_ + ctx_->sce_stack_.stack_size_ - sub_size_, Sce_Virtual_Memory, inst->ope1);
+            if(i_){
+            
+                Sce_Virtual_Register * svr_ = get_svr(ctx_, inst->ope2);
+                smart_memcpy_p(svr_, ctx_->sce_stack_.stack_mem_ + ctx_->sce_stack_.stack_size_ - i_ - 1, Sce_Virtual_Memory, i_);
+            }
+            Sce_Virtual_Memory vm_;
+            smart_memcpy_p(&vm_, ctx_->sce_stack_.stack_mem_ + ctx_->sce_stack_.stack_size_ - 1, Sce_Virtual_Memory, 1);
+            assert(vm_.sce_run_value.value_type == E_Sce_Run_Name);
+            ctx_->now_vm_symbol_ = access_svr_nvalue(vm_);
+            if (ctx_->sce_stack_.stack_size_ - sub_size_) {
+                Sce_Virtual_Memory* stacks_ = smart_realloc(Sce_Virtual_Memory, ctx_->sce_stack_.stack_mem_, ctx_->sce_stack_.stack_size_ - sub_size_);
+                if (!stacks_) {                
+                    return false;
+                }
+                ctx_->sce_stack_.stack_mem_ = stacks_;
+            }
+            else s_free(ctx_->sce_stack_.stack_mem_);
+            ctx_->sce_stack_.stack_size_  -= sub_size_;
         }
         else{
             ctx_->sce_stack_.stack_point_ = acs_ctx_to_ctx_status(*ctx_).label_context_->next_->stack_point;
@@ -369,13 +402,11 @@ static bool exception_unwind_process(Sce_Run_VM_Context * ctx_, Sce_Binary_Machi
                 Sce_Virtual_Memory* stacks_ = smart_realloc(Sce_Virtual_Memory, ctx_->sce_stack_.stack_mem_, ctx_->sce_stack_.stack_size_);
                 ctx_->sce_stack_.stack_mem_ = stacks_;
             }
-
             Sce_Virtual_Register * svr1 = get_svr(ctx_, (*sce_inst)->ope1);
             *svr1 = access_vm_ctx_svr(*ctx_, SCE_VIRTUAL_REGISTER_RETURN);
         }
         lt_ = acs_ctx_to_ctx_status(*ctx_).label_context_->next_;
     }
-    
     return false;
 }
 
