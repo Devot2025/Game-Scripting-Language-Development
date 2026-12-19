@@ -90,7 +90,9 @@ static int is_str_exponential_notation_start(const uint8_t * sce_token){
 		else return -1;
 		++sce_token;
 	}
+
 	while (*sce_token){
+
 		if(*sce_token == '.'){
 			if(is_exp_notation(exp_notation, IS_FLOAT) || is_exp_notation(exp_notation, IS_NOTATION))return -2;
 			exp_notation |= IS_FLOAT;
@@ -108,10 +110,13 @@ static int is_str_exponential_notation_start(const uint8_t * sce_token){
 		else exp_notation |= IS_MANTISSA;
 		sce_token++;
 	}
+
 	return is_exp_notation(exp_notation, IS_NOTATION) ? 1 : 0;
 }
-static bool is_str_exponential_notation(Sce_Lexer_Token_Lists* sce_lexer_token_lists, Sce_Lexer_Mode* now_mode_, U8_String_Buffers* stack_buffers, uint8_t byte_, uint32_t source_position){
+static bool is_str_exponential_notation(Sce_Lexer_Token_Lists* sce_lexer_token_lists, Sce_Lexer_Mode* now_mode_, U8_String_Buffers* stack_buffers, uint8_t byte_, Sce_Lexer_Source_Position* const source_position){
+
 	int res_ = is_str_exponential_notation_start(stack_buffers->str__);
+
 	bool resb_ = false;
 	if(res_ < -1){
 		append_lexer_token_lists(sce_lexer_token_lists, stack_buffers, E_Sce_Lexer_Error_Value_Literal, source_position);
@@ -124,7 +129,9 @@ static bool is_str_exponential_notation(Sce_Lexer_Token_Lists* sce_lexer_token_l
 		*now_mode_ = E_Sce_Lexer_Exp_Notation_Mode;
 		resb_ = true;
 	}
+
 	set_lexer_token_start(source_position);
+
 	return resb_;
 }
 
