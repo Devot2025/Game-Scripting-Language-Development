@@ -119,7 +119,7 @@ typedef enum Sce_Ast_Type {
 	SET_SCE_AST_TYPE(CONVERT_DEFINE)
 }Sce_Ast_Type;
 
-static const uint8_t* debug_sce_ast_strs[] = {
+static const uint8_t* debug_sce_ast_strs[] sce_no_used_attribute = {
 	SET_SCE_AST_TYPE(CONVERT_DEFINE_STR)
 };
 union Sce_Buffers {
@@ -197,9 +197,7 @@ sce_si_strap void delete_sce_ast_node(Sce_Ast_Node* left) {
 		Sce_Ast_Node* l = left;
 		while (l) {
 			Sce_Ast_Node* next = l->left;
-
 			delete_sce_ast_node(l->right);
-
 			if (l->data.buf) {
 				free(l->data.buf);
 				l->data.buf = NULL;
@@ -213,20 +211,19 @@ sce_si_strap void delete_sce_ast_node(Sce_Ast_Node* left) {
 
 	delete_sce_ast_node(left->left);
 	delete_sce_ast_node(left->right);
-
+	//printf("%s ", GET_SCE_AST_STRING(left));
 	if (left->data.buf) {
+		//printf("DEBUG DELETE ");
 		s_free(left->data.buf);
 		left->data.buf = NULL;
 	}
-
 	s_free(left);
 }
-Sce_Ast_Node* create_sce_value_literal_ast(Sce_Lexer_Token* sce_lexer_token);
-
-Sce_Ast_Type get_lexer_expect_consume_sce(
+sce_dl_strap Sce_Ast_Node* create_sce_value_literal_ast(Sce_Lexer_Token* sce_lexer_token);
+sce_dl_strap Sce_Ast_Type get_lexer_expect_consume_sce(
 	Sce_Lexer_Type lexer_type,
 	Sce_Lexer_Token_Lists* sce_lexer_token_lists,
-	const uint8_t** sce_ast_tokes,
+	const char** sce_ast_tokes,
 	const Sce_Ast_Type* sce_ast_types,
 	const uint32_t size_
 );
@@ -247,7 +244,7 @@ Sce_Ast_Node* build_sce_ast_toplevel_statement(Sce_Lexer_Token_Lists* sce_lexer_
 Sce_Ast_Node* build_sce_ast_statement(Sce_Lexer_Token_Lists* sce_lexer_token_lists);
 
 Sce_Ast_Node* build_ast_sce_block(Sce_Lexer_Token_Lists* sce_lexer_token_lists);
-Sce_Ast_Node* build_sce_ast_null_statement(Sce_Lexer_Token_Lists* sce_lexer_token_lists);
+Sce_Ast_Node* build_sce_ast_null_statement();
 Sce_Ast_Node* build_sce_ast_base_keyword(Sce_Lexer_Token_Lists* sce_lexer_token_lists);
 
 Sce_Ast_Node* build_sce_ast_keyword(Sce_Lexer_Token_Lists* sce_lexer_token_lists);

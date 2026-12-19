@@ -4,22 +4,24 @@
 #include "sce_ir_helper.h"
 
 
-static const uint8_t* debug_sce_ir_strs[] = {
-	SET_SCE_BINARY_MACHINE_TYPE(CONVERT_DEFINE_STR)
-};
+extern const uint8_t* debug_sce_ir_strs[];
 
 #define E_SCE_IR_STSRING_OFFSET 17
 #define GET_SCE_IR_STRING(ir) debug_sce_ir_strs[ir->sce_bmr_code] + E_SCE_IR_STSRING_OFFSET
 
 #define CONST_128_BYTE (2u << 6u)
 
+
+#define IS_STORE_TO_REGISTER true
+#define IS_STORE_TO_STACK false
 typedef struct Object_Name_Chain {
 	struct Object_Name_Chain* next_;
-	const uint8_t* name_;
+	const char* name_;
 	union{
 		uint32_t local_stack_id;
 		uint32_t overload;
 	};
+	bool is_storage_target;
 }Object_Name_Chain;
 
 
@@ -27,8 +29,8 @@ typedef struct Nest_Object_Chain {
 	Object_Name_Chain* object_;
 	Object_Name_Chain* label_;
 	struct Nest_Object_Chain* next_;
-	const uint8_t * name_;
-	const uint8_t * names_;
+	const char * name_;
+	const char * names_;
 }Nest_Object_Chain;
 typedef struct Sce_Max_Registers_Chain {
 	uint32_t max_registers;
@@ -75,6 +77,8 @@ typedef struct Sce_Create_Binary_Machine_Code_Data {
 	Sce_Using_Name_Lists using_name;
 	Sce_Section_Const_Lists const_sections_name;
 	Sce_Dynamic_Link* os_dl;
+	const char * rpath;
+	size_t ridx;
 	size_t d_count;
 	size_t d_cap;
 	size_t sce_bmi_global_count;
@@ -94,10 +98,10 @@ typedef struct Sce_Create_Binary_Machine_Code_Data {
 	Sce_Event_Name_Lists e_list;
 	Nest_Object_Chain* now_;
 	U8_String_Buffers now_nest_name_;
-	const char* now_function_name_;
 	size_t now_function_name_size_;
 	Sce_Max_Registers_Chain* state_register_max_chain;
 }Sce_Create_Binary_Machine_Code_Data;
+
 #define range_checker(i__, min__, max__) min__ < i__ && i__ < max__  
 
 #define svr_range_checker(i__, bm__) range_checker(i__, SCE_VIRTUAL_GENERAL_REGISTER_MAX, SCE_VIRTUAL_GENERAL_REGISTER_MAX + (bm__).local_object_id + 1)
@@ -158,9 +162,9 @@ sce_si_strap void reset_sce_virtual_register(Sce_Create_Binary_Machine_Code_Data
 sce_si_strap void set_sce_virtual_register(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, uint32_t idx) {
 	sce_bm_data->sv_registers = idx;
 }
-size_t append_new_const_data(Sce_Section_Const_Lists * lists, void * buf, size_t size);
+uint32_t append_new_const_data(Sce_Section_Const_Lists * lists, const void * buf, size_t size);
 Sce_Binary_Machine_Instructions construct_sce_bmi(uint32_t ope1id, uint32_t ope2id, Sce_Binary_Instruction inst) ;
-Sce_Binary_Section sce_start_build_binary_run_code(bool * is_error, Sce_Ast_Node* left);
+Sce_Binary_Section sce_start_build_binary_run_code(bool * is_error, Sce_Ast_Node* left, const char * resolve_path, size_t resolve_idx);
 void chain_sce_bmi_value_of_create_bm(Sce_Create_Binary_Machine_Code_Data* sce_bm_data, Sce_Binary_Machine_Instructions sce_bmi) ;
 void delete_sce_binary_instructions(Sce_Binary_Section* instructions);
 void build_sce_binary_run_code_module(Sce_Create_Binary_Machine_Code_Data* sce_bm_data);

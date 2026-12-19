@@ -1,6 +1,4 @@
 ﻿#include "ext_strs.h"
-
-
 char * ext_str_cpy(char * dst, const char * src, size_t dst_len, size_t src_len){
     if(!dst) return NULL;
     if(!src) return NULL;
@@ -15,7 +13,7 @@ bool check_digit_char(const char word){
 char * change_int_to_str(int value, size_t * buffer_size){
     int len = snprintf(NULL, 0, "%d", value);
     if(len < 0)return NULL;
-    char * buffer = smart_calloc(char, len + 1);
+    char * buffer = smart_calloc(char, (size_t)(len + 1));
     if(!buffer) return NULL;
     *buffer_size = (size_t)len + 1;
     snprintf(buffer, *buffer_size, "%d", value);
@@ -24,7 +22,7 @@ char * change_int_to_str(int value, size_t * buffer_size){
 char * change_long_int_to_str(long int value, size_t * buffer_size){
     int len = snprintf(NULL, 0, "%ld", value);
     if(len < 0)return NULL;
-    char * buffer = smart_calloc(char, len + 1);
+    char * buffer = smart_calloc(char, (size_t)(len + 1));
     if(!buffer) return NULL;
     *buffer_size = (size_t)len + 1;
     snprintf(buffer, *buffer_size, "%ld", value);
@@ -34,7 +32,7 @@ char * change_long_int_to_str(long int value, size_t * buffer_size){
 char * change_long_long_int_to_str(long long int value, size_t * buffer_size){
     int len = snprintf(NULL, 0, "%lld", value);
     if(len < 0)return NULL;
-    char * buffer = smart_calloc(char, len + 1);
+    char * buffer = smart_calloc(char, (size_t)(len + 1));
     if(!buffer) return NULL;
     *buffer_size = (size_t)len + 1;
     snprintf(buffer, *buffer_size, "%lld", value);
@@ -44,7 +42,7 @@ char * change_long_long_int_to_str(long long int value, size_t * buffer_size){
 char * change_u_long_int_to_str(unsigned int value, size_t *buffer_size){
     int len = snprintf(NULL, 0, "%u", value);
     if(len < 0)return NULL;
-    char * buffer = smart_calloc(char, len + 1);
+    char * buffer = smart_calloc(char, (size_t)(len + 1));
     if(!buffer) return NULL;
     *buffer_size = (size_t)len + 1;
     snprintf(buffer, *buffer_size, "%u", value);
@@ -54,7 +52,7 @@ char * change_u_long_int_to_str(unsigned int value, size_t *buffer_size){
 char * change_u_long_long_int_to_str(unsigned long int value, size_t *buffer_size){
     int len = snprintf(NULL, 0, "%lu", value);
     if(len < 0)return NULL;
-    char * buffer = smart_calloc(char, len + 1);
+    char * buffer = smart_calloc(char, (size_t)(len + 1));
     if(!buffer) return NULL;
     *buffer_size = (size_t)len + 1;
     snprintf(buffer, *buffer_size, "%lu", value);
@@ -64,7 +62,7 @@ char * change_u_long_long_int_to_str(unsigned long int value, size_t *buffer_siz
 char * change_u_int_to_str(unsigned long long int value, size_t *buffer_size){
     int len = snprintf(NULL, 0, "%llu", value);
     if(len < 0)return NULL;
-    char * buffer = smart_calloc(char, len + 1);
+    char * buffer = smart_calloc(char, (size_t)(len + 1));
     if(!buffer) return NULL;
     *buffer_size = (size_t)len + 1;
     snprintf(buffer, *buffer_size, "%llu", value);
@@ -73,7 +71,7 @@ char * change_u_int_to_str(unsigned long long int value, size_t *buffer_size){
 char * change_float_to_str(float value, size_t *buffer_size){
     int len = snprintf(NULL, 0, "%f", value);
     if(len < 0)return NULL;
-    char * buffer = smart_calloc(char, len + 1);
+    char * buffer = smart_calloc(char, (size_t)(len + 1));
     if(!buffer) return NULL;
     *buffer_size = (size_t)len + 1;
     snprintf(buffer, *buffer_size, "%f", value);
@@ -83,7 +81,7 @@ char * change_float_to_str(float value, size_t *buffer_size){
 char * change_double_to_str(double value, size_t *buffer_size){
     int len = snprintf(NULL, 0, "%lf", value);
     if(len < 0)return NULL;
-    char * buffer = smart_calloc(char, len + 1);
+    char * buffer = smart_calloc(char,(size_t)(len + 1));
     if(!buffer) return NULL;
     *buffer_size = (size_t)len + 1;
     snprintf(buffer, *buffer_size, "%lf", value);
@@ -313,23 +311,23 @@ uint32_t change_str_ptr_str32(const char ** next_str){
     if(*byte_b < 0x80){
         
         (*next_str)++;
-        return (char)*byte_b;
+        return (uint32_t)*byte_b;
     }
     else if((*byte_b & 0xE0) == 0xC0){
         
         
-        uint32_t dst_byte = ((*byte_b++ & 0x1F) << 6) | (*byte_b & 0x3F);
+        uint32_t dst_byte = ((*byte_b & 0x1F) << 6) | (*(byte_b+1) & 0x3F);
         *next_str += 2;
         return dst_byte;
 
     }
     else if((*byte_b & 0xF0) == 0xE0){
-        uint32_t dst_byte = ((*byte_b++ & 0x0F) << 12) | ((*byte_b++ & 0x3F) << 6) | ((*byte_b & 0x3F));
+        uint32_t dst_byte = ((*byte_b & 0x0F) << 12) | ((*(byte_b+1) & 0x3F) << 6) | ((*(byte_b+2) & 0x3F));
         *next_str += 3;
         return dst_byte;
     }
     else if((*byte_b & 0xF8) == 0xF0){
-        uint32_t dst_byte = ((*byte_b++ & 0x7) << 18) | ((*byte_b++ & 0x3F) << 12) | ((*byte_b++ & 0x3F) << 6) | ((*byte_b & 0x3F));
+        uint32_t dst_byte = ((*byte_b & 0x7) << 18) | ((*(byte_b+1) & 0x3F) << 12) | ((*(byte_b+2) & 0x3F) << 6) | ((*(byte_b+3) & 0x3F));
         *next_str += 4;
         return dst_byte;
     }
@@ -343,23 +341,23 @@ uint32_t change_strs_and_idx_str32(const char * next_str, size_t * str_idx){
     if(*byte_b < 0x80){
         
         (*str_idx)++;
-        return (char)*byte_b;
+        return (uint32_t)*byte_b;
     }
     else if((*byte_b & 0xE0) == 0xC0){
         
         
-        uint32_t dst_byte = ((*byte_b++ & 0x1F) << 6) | (*byte_b & 0x3F);
+        uint32_t dst_byte = ((*byte_b & 0x1F) << 6) | (*(byte_b+1) & 0x3F);
         (*str_idx) += 2;
         return dst_byte;
 
     }
     else if((*byte_b & 0xF0) == 0xE0){
-        uint32_t dst_byte = ((*byte_b++ & 0x0F) << 12) | ((*byte_b++ & 0x3F) << 6) | ((*byte_b & 0x3F));
+        uint32_t dst_byte = ((*byte_b & 0x0F) << 12) | ((*(byte_b+1) & 0x3F) << 6) | ((*(byte_b+2) & 0x3F));
         (*str_idx) += 3;
         return dst_byte;
     }
     else if((*byte_b & 0xF8) == 0xF0){
-        uint32_t dst_byte = ((*byte_b++ & 0x7) << 18) | ((*byte_b++ & 0x3F) << 12) | ((*byte_b++ & 0x3F) << 6) | ((*byte_b & 0x3F));
+        uint32_t dst_byte = ((*byte_b & 0x7) << 18) | ((*(byte_b+1) & 0x3F) << 12) | ((*(byte_b+2) & 0x3F) << 6) | ((*(byte_b+3) & 0x3F));
         (*str_idx) += 4;
         return dst_byte;
     }

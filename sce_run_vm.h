@@ -2,17 +2,15 @@
 #define SCE_RUN_VM_H_
 #include "sce_class_define.h"
 #include "sce_ir_helper.h"
-#include "sce_ctx_os_thread_object.h"
+//#include "sce_ctx_os_thread_object.h"
 #define SCE_DEBUGGER_
 #include "sce_interanal_runtime_error.h"
 typedef int ctx_error_t;
 typedef struct Sce_Virtual_Memory Sce_Virtual_Register;
 struct Sce_Run_VM_Error_Status;
 typedef struct Sce_Run_VM_Error_Status Sce_Run_VM_Error_Status;
-
 struct Sce_VM_Context_Status;
 typedef struct Sce_VM_Context_Status Sce_VM_Context_Status;
-
 struct Sce_Context_Heap_Table;
 typedef void sce_built_in_func_api_(uint32_t argc, Sce_Virtual_Register* svrs, struct Sce_Context_Heap_Table * heap_, Sce_VM_Context_Status* dst_);
 typedef sce_built_in_func_api_* sce_built_in_func_api;
@@ -24,15 +22,17 @@ typedef sce_built_in_member_api_* sce_built_in_member_api;
 #define BUILT_IN_MEMBERS_GETTER_STATUS 2
 #define BUILT_IN_MEMBERS_PROCCESS_STATUS 1
 #define BUILT_IN_MEMBERS_PROCCESS_ERROR_STATUS -1
+#define ctx_initalized_stack_memory_size 20
 
 typedef struct Sce_External_Objects Sce_External_Objects;
 typedef ctx_error_t external_object_free_api_(Sce_External_Objects * buffer_);
 typedef external_object_free_api_* external_object_free_api;
-#define ctx_initalized_stack_memory_size 20
+typedef void * sce_virtual_t;
  
 typedef struct Sce_External_Objects{
 	void * buffer_;
 	external_object_free_api free_;
+	
 	Sce_Object_Status object_status;
 }Sce_External_Objects;
 
@@ -108,6 +108,13 @@ typedef enum Sce_Run_Value_Type {
 	E_Sce_Run_Fatal_Error_Objects_Value,
 	E_Sce_Run_VM_Error_Objects_Value,
 	E_Sce_Run_Invalid_Register_Error_Value,
+	E_Sce_Run_Const_Null_Value,
+	E_Sce_Run_Const_Virtual_Value,
+	E_Sce_Run_Const_Bool_Value,
+	E_Sce_Run_Const_Char_Value,
+	E_Sce_Run_Const_Int_Value,
+	E_Sce_Run_Const_Float_Value,
+	E_Sce_Run_Const_Double_Value,
 	E_Sce_Run_None_Value,
 }Sce_Run_Value_Type;
 
@@ -115,10 +122,10 @@ typedef enum Sce_Run_Ext_Value_Type {
 	E_Sce_Run_Ext_Null_Value,
 	E_Sce_Run_Ext_FILE_Value,
 }Sce_Run_Ext_Value_Type;
-static const uint8_t* run_value_type_str[] ={
+static const char* run_value_type_str[] sce_no_used_attribute ={
     "null",
-    "virtual",
-    "bool",
+   	"virtual",
+   	"bool",
     "char",
     "int",
     "float",
@@ -163,10 +170,25 @@ static const uint8_t* run_value_type_str[] ={
     "invalid_system_call_argc_exception",
     "invalid_call_argc_exception",
 	"io_exception",
+	"argument_exception",
+	"value_exception",
+	"index_exception",
+	"definition_error",
+	"memory_error",
+	"runtime_error",
+	"vm_internal_error",
+	"not_implemented_error",
     "error_critical",
     "error_fatal",
     "vm_error",
     "invalid_register_error",
+	"cnull",
+	"cvirtual",
+	"cbool",
+	"cchar",
+	"cint",
+	"cfloat",
+	"cdouble",
     "none"
 };
 
@@ -187,7 +209,7 @@ struct Sce_Run_Base_Type_Value{
 		/*null*/
 		void *nlvalue;
 		/*virtual*/
-		void* vvalue;
+		sce_virtual_t vvalue;
 		bool bvalue;
 		uint8_t cvalue;
 		int64_t ivalue;
@@ -209,6 +231,22 @@ struct Sce_Run_Container_Type_Value{
 		struct Sce_Hash_Objects *hovalue;
 	};
 };
+struct Sce_Run_Const_Address_Base_Type_Value{
+	union{
+		/*none*/
+		void **cnnvalue;
+		/*null*/
+		void **cnlvalue;
+		/*virtual*/
+		sce_virtual_t *cvvalue;
+		bool *cbvalue;
+		uint8_t *ccvalue;
+		int64_t *civalue;
+		float *cfvalue;
+		double *cdvalue;
+	};
+};
+
 struct Sce_Run_Resource_Type_Value{
 	union{
 		struct Sce_Virtual_Memory* mvalue;
@@ -280,6 +318,8 @@ typedef struct Sce_Run_Values {
 		struct Sce_Run_User_Object_Type_Value ov_;	
 		/*status object*/
 		struct Sce_Run_Status_Type_Value sv_;
+		/*const object*/
+		struct Sce_Run_Const_Address_Base_Type_Value av_;
 	};
 }Sce_Run_Values;
 
@@ -366,9 +406,6 @@ typedef struct Sce_VM_Symbol_Table {
 }Sce_VM_Symbol_Table;
 
 typedef struct Sce_Run_VM_Error_Status {
-	uint8_t* error_str;
-	uint8_t error_vm_fallback_code;
-	Sce_Internal_Debugger i_dbg;
 	Sce_Virtual_Register * throw_reg_;
 	int unwind_;
 }Sce_Run_VM_Error_Status;
@@ -386,6 +423,8 @@ typedef struct Sce_VM_Context_Status{
 	Sce_Run_VM_Error_Status vm_error_status;
 	Sce_VM_Label_Table_Context* label_context_;
 }Sce_VM_Context_Status;
+typedef struct sce_vm_thread_t sce_vm_thread_t;
+
 typedef struct Sce_Run_VM_Context {
 	Sce_Virtual_Registers svrs_;
 	Sce_VM_Symbol_Table* vm_symbol_;
@@ -397,20 +436,25 @@ typedef struct Sce_Run_VM_Context {
 	Sce_Const_Member_Access * cmn_;
 	struct Sce_VM_Context * vm_ctx_;
 }Sce_Run_VM_Context;
+
 typedef struct Sce_VM_Context{
 	Sce_Run_VM_Context ctx_;
 	Sce_VM_Symbol_Table root_symbol_;
-	Sce_VM_Context_Thread thread_;
+	struct Sce_VM_Context_Thread *thread_;
 	Sce_Binary_Section bytecode_;
 	Sce_Binary_Machine_Instructions* inst_;
 }Sce_VM_Context;
 
-void delete_sce_run_extends_object(Sce_Ext_Values* ext_value);
-static inline void delete_sce_run_virtual_memory(Sce_Virtual_Memory* mem) { s_free(mem);}
-static inline void delete_sce_run_labels(Sce_VM_Label_Table* lb) { s_free(lb->label_);}
-sce_si_strap Sce_Virtual_Register* get_svr(Sce_Run_VM_Context* sce_vm_context, uint32_t idx) {
+
+//Sce_Virtual_Register* get_svr(Sce_Run_VM_Context* sce_vm_context, uint32_t idx);
+
+//static void delete_sce_run_labels(Sce_VM_Label_Table* lb) { s_free(lb->label_);}
+
+#define sce_to_stack_idx(idx___, sp___) (idx___ - SCE_VIRTUAL_REGISTER_MAX_) + sp___
+sce_si_strap Sce_Virtual_Register* get_svr(Sce_Run_VM_Context* sce_vm_context, uint32_t idx){
 	if (idx >= SCE_VIRTUAL_REGISTER_MAX_) {
-		idx = (idx - SCE_VIRTUAL_REGISTER_MAX_) + sce_vm_context->sce_stack_.stack_point_;
+		idx = sce_to_stack_idx(idx, sce_vm_context->sce_stack_.stack_point_);
+		if(idx >= sce_vm_context->sce_stack_.stack_size_) return NULL;
 		return
 			sce_vm_context->sce_stack_.stack_mem_ + idx;
 	}
@@ -418,4 +462,9 @@ sce_si_strap Sce_Virtual_Register* get_svr(Sce_Run_VM_Context* sce_vm_context, u
 	return &sce_vm_context->svrs_.svr[idx];
 }
 
+void delete_run_vm_ctx(Sce_Run_VM_Context * ctx_);
+void delete_sce_context_stack_memory(Sce_Run_VM_Context* vm_context);
+void run_vm_context_symbol(Sce_Run_VM_Context* vm_context);
+void delete_sce_label_context_basic(Sce_Run_VM_Context* vm_context);
+Sce_VM_Label_Table_Context *delete_label_table_context(Sce_VM_Label_Table_Context * st_);
 #endif 

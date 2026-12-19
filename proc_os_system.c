@@ -1,6 +1,10 @@
 ﻿#include "proc_os_system.h"
 #if defined(_WIN32) || defined(_WIN64)
-#include <Windows.h>
+#ifndef WIN_CROSS_COMPILER
+    #include <Windows.h>
+#else
+    #include <windows.h>
+#endif
 #include <stdint.h>
 #define sleep_sec_system(time) Sleep((DWORD)(time))
 #define connect_free_system_console() (void)FreeConsole()

@@ -15,7 +15,7 @@ static bool create_keyword_cast_ast(Sce_Ast_Node ** left, const uint8_t * name_,
 	const uint64_t offset_ = 19;
 	const uint64_t size_ = offset_ + 10;
 	for(uint64_t i = offset_; i < size_; ++i){
-		if(simple_strcmp(name_, sce_lexer_reserved_token_matrix[i].text)){
+		if(simple_strcmp((char *)name_, sce_lexer_reserved_token_matrix[i].text)){
 			i -= offset_;
 			*left = create_sce_ast_node_at(NULL, NULL, &i, sizeof(uint64_t), E_Sce_Ast_Std_Object_Cast, line_);
 			res = true;
@@ -110,14 +110,14 @@ static uint32_t assign_ast_source_lines(Sce_Ast_Node* ast, uint32_t fallback_lin
 	return ast->line;
 }
 
-Sce_Ast_Type get_lexer_expect_consume_sce(Sce_Lexer_Type lexer_type, Sce_Lexer_Token_Lists* sce_lexer_token_lists, const uint8_t** sce_ast_tokes, const Sce_Ast_Type* sce_ast_types, const uint32_t size_) {
+Sce_Ast_Type get_lexer_expect_consume_sce(Sce_Lexer_Type lexer_type, Sce_Lexer_Token_Lists* sce_lexer_token_lists, const char** sce_ast_tokes, const Sce_Ast_Type* sce_ast_types, const uint32_t size_) {
 	for (uint32_t i = 0; i < size_; ++i) if (expect_advance_consume_sce_token_lists(sce_lexer_token_lists, lexer_type, sce_ast_tokes[i])) return sce_ast_types[i];
 	return E_Sce_Ast_NULL;
 }
 
 Sce_Ast_Type get_expect_consume_sce_mul_div_mod(Sce_Lexer_Token_Lists* sce_lexer_token_lists) {
-	const uint8_t* tokens[] = {
-		SCE_TOKEN("*"), SCE_TOKEN("/"), SCE_TOKEN("%")
+	const char* tokens[] = {
+		"*", "/", "%"
 	};
 	const Sce_Ast_Type ast_type[] = {
 		E_Sce_Ast_Mul, E_Sce_Ast_Div, E_Sce_Ast_Mod
@@ -126,8 +126,8 @@ Sce_Ast_Type get_expect_consume_sce_mul_div_mod(Sce_Lexer_Token_Lists* sce_lexer
 }
 
 Sce_Ast_Type get_expect_consume_sce_add_sub(Sce_Lexer_Token_Lists* sce_lexer_token_lists) {
-	const uint8_t* tokens[] = {
-		SCE_TOKEN("+"), SCE_TOKEN("-")
+	const char* tokens[] = {
+		"+", "-"
 	};
 	const Sce_Ast_Type ast_type[] = {
 		E_Sce_Ast_Add, E_Sce_Ast_Sub
@@ -136,9 +136,9 @@ Sce_Ast_Type get_expect_consume_sce_add_sub(Sce_Lexer_Token_Lists* sce_lexer_tok
 }
 
 Sce_Ast_Type get_expect_consume_sce_assigment(Sce_Lexer_Token_Lists* sce_lexer_token_lists) {
-	const uint8_t* tokens[] = {
-		SCE_TOKEN("="), SCE_TOKEN("+="), SCE_TOKEN("-="), SCE_TOKEN("*="), SCE_TOKEN("/="), SCE_TOKEN("%="),
-		SCE_TOKEN("&="), SCE_TOKEN("^="), SCE_TOKEN("|=")
+	const char* tokens[] = {
+		"=", "+=", "-=", "*=", "/=", "%=",
+		"&=", "^=", "|="
 	};
 	const Sce_Ast_Type ast_type[] = {
 		E_Sce_Ast_Assigment, E_Sce_Ast_Add_Assigment, E_Sce_Ast_Sub_Assigment, E_Sce_Ast_Mul_Assigment, E_Sce_Ast_Div_Assigment, E_Sce_Ast_Mod_Assigment,
@@ -148,8 +148,8 @@ Sce_Ast_Type get_expect_consume_sce_assigment(Sce_Lexer_Token_Lists* sce_lexer_t
 }
 
 Sce_Ast_Type get_expect_consume_sce_shifts(Sce_Lexer_Token_Lists* sce_lexer_token_lists) {
-	const uint8_t* tokens[] = {
-		SCE_TOKEN("<<"), SCE_TOKEN(">>")
+	const char* tokens[] = {
+		"<<", ">>"
 	};
 	const Sce_Ast_Type ast_type[] = {
 		E_Sce_Ast_Left_Shift, E_Sce_Ast_Right_Shift
@@ -157,8 +157,8 @@ Sce_Ast_Type get_expect_consume_sce_shifts(Sce_Lexer_Token_Lists* sce_lexer_toke
 	return get_lexer_expect_consume_sce(E_Sce_Lexer_Operator, sce_lexer_token_lists, tokens, ast_type, sizeof(tokens) / sizeof(tokens[0]));
 }
 Sce_Ast_Type get_expect_consume_sce_equals(Sce_Lexer_Token_Lists* sce_lexer_token_lists) {
-	const uint8_t* tokens[] = {
-		SCE_TOKEN("=="), SCE_TOKEN("!=")
+	const char* tokens[] = {
+		"==", "!="
 	};
 	const Sce_Ast_Type ast_type[] = {
 		E_Sce_Ast_Equal, E_Sce_Ast_Not_Equal
@@ -167,8 +167,8 @@ Sce_Ast_Type get_expect_consume_sce_equals(Sce_Lexer_Token_Lists* sce_lexer_toke
 }
 
 Sce_Ast_Type get_expect_consume_sce_relatives(Sce_Lexer_Token_Lists* sce_lexer_token_lists) {
-	const uint8_t* tokens[] = {
-		SCE_TOKEN("<"), SCE_TOKEN(">"), SCE_TOKEN("<="), SCE_TOKEN(">=")
+	const char* tokens[] = {
+		"<", ">", "<=", ">="
 	};
 	const Sce_Ast_Type ast_type[] = {
 		E_Sce_Ast_Less, E_Sce_Ast_Grater, E_Sce_Ast_Less_Equal, E_Sce_Ast_Grater_Equal
@@ -292,7 +292,7 @@ Sce_Ast_Node* build_sce_ast_expr_statement(Sce_Ast_Node* ast, Sce_Lexer_Token_Li
 Sce_Ast_Node* build_sce_ast_toplevel_statement(Sce_Lexer_Token_Lists* sce_lexer_token_lists) {
 	Sce_Ast_Node* left_;
 	if ((left_ = build_ast_sce_block(sce_lexer_token_lists))) return left_;
-	if (expect_advance_consume_sce_token_lists(sce_lexer_token_lists, E_Sce_Lexer_Punchcute, ";"))	return build_sce_ast_null_statement(sce_lexer_token_lists);
+	if (expect_advance_consume_sce_token_lists(sce_lexer_token_lists, E_Sce_Lexer_Punchcute, ";"))	return build_sce_ast_null_statement();
 	if ((left_ = build_sce_ast_toplevel_keyword(sce_lexer_token_lists))) return left_;
 	consume_sce_token_lists(sce_lexer_token_lists);
 
@@ -302,7 +302,7 @@ Sce_Ast_Node* build_sce_ast_toplevel_statement(Sce_Lexer_Token_Lists* sce_lexer_
 Sce_Ast_Node* build_sce_ast_loop_in_statement(Sce_Lexer_Token_Lists* sce_lexer_token_lists) {
 	Sce_Ast_Node* left_;
 	if ((left_ = build_ast_sce_block(sce_lexer_token_lists))) return left_;
-	if (expect_advance_consume_sce_token_lists(sce_lexer_token_lists, E_Sce_Lexer_Punchcute, ";"))	return build_sce_ast_null_statement(sce_lexer_token_lists);
+	if (expect_advance_consume_sce_token_lists(sce_lexer_token_lists, E_Sce_Lexer_Punchcute, ";"))	return build_sce_ast_null_statement();
 	if ((left_ = build_sce_ast_loop_in_keyword(sce_lexer_token_lists))) return left_;
 	left_ = build_sce_ast_expr_conmma(sce_lexer_token_lists);
 	return build_sce_ast_expr_statement(left_, sce_lexer_token_lists);
@@ -311,7 +311,7 @@ Sce_Ast_Node* build_sce_ast_statement(Sce_Lexer_Token_Lists* sce_lexer_token_lis
 
 	Sce_Ast_Node* left_;
 	if ((left_ = build_ast_sce_block(sce_lexer_token_lists))) return left_;
-	if (expect_advance_consume_sce_token_lists(sce_lexer_token_lists, E_Sce_Lexer_Punchcute, ";"))	return build_sce_ast_null_statement(sce_lexer_token_lists);
+	if (expect_advance_consume_sce_token_lists(sce_lexer_token_lists, E_Sce_Lexer_Punchcute, ";"))	return build_sce_ast_null_statement();
 	if ((left_ = build_sce_ast_keyword(sce_lexer_token_lists))) return left_;
 	left_ = build_sce_ast_expr_conmma(sce_lexer_token_lists);
 	return build_sce_ast_expr_statement(left_, sce_lexer_token_lists);
@@ -346,13 +346,14 @@ static Sce_Ast_Node* build_sce_ast_all_break(Sce_Lexer_Token_Lists* token_lists)
 }
 
 Sce_Ast_Node* build_ast_sce_block(Sce_Lexer_Token_Lists* ast) {
+	(void)ast;
 	return NULL;
 }
 
 Sce_Ast_Node* build_sce_ast_base_statement(Sce_Lexer_Token_Lists* sce_lexer_token_lists) {
 	Sce_Ast_Node* left_;
 	if ((left_ = build_ast_sce_block(sce_lexer_token_lists))) return left_;
-	if (expect_advance_consume_sce_token_lists(sce_lexer_token_lists, E_Sce_Lexer_Punchcute, ";"))	return build_sce_ast_null_statement(sce_lexer_token_lists);
+	if (expect_advance_consume_sce_token_lists(sce_lexer_token_lists, E_Sce_Lexer_Punchcute, ";"))	return build_sce_ast_null_statement();
 	if ((left_ = build_sce_ast_base_keyword(sce_lexer_token_lists))) return left_;
 	if ((left_ = build_sce_ast_base_if(sce_lexer_token_lists))) return left_;
 	if ((left_ = build_sce_ast_while(sce_lexer_token_lists))) return left_;
@@ -367,7 +368,7 @@ Sce_Ast_Node* build_sce_ast_base_statement(Sce_Lexer_Token_Lists* sce_lexer_toke
 
 
 
-Sce_Ast_Node* build_sce_ast_null_statement(Sce_Lexer_Token_Lists* sce_lexer_token_lists) {
+Sce_Ast_Node* build_sce_ast_null_statement() {
 	Sce_Ast_Node* left = allocate_sce_ast_node();
 	if (!left) return NULL;
 	left->data.buf = left->left = left->right = NULL;
@@ -772,7 +773,6 @@ Sce_Ast_Node* build_sce_ast_base_bytecode_keyword(Sce_Lexer_Token_Lists* sce_lex
 		Sce_Ast_Node* left_ = allocate_sce_ast_node();
 		if (!left_) return NULL;
 		if (expect_advance_consume_sce_token_lists(sce_lexer_token_lists, E_Sce_Lexer_Punchcute, "{")) {
-			int error_code = 0;
 			Sce_Lexer_Token* sce_lexer_token = peek_sce_token_lists(sce_lexer_token_lists);
 			if(sce_lexer_token->sce_token_type != E_Sce_Lexer_Str_Literal){
 				left_->left = left_->right = NULL;
@@ -1145,7 +1145,7 @@ Sce_Ast_Node* build_sce_ast_using(Sce_Lexer_Token_Lists* sce_lexer_token_lists) 
 	Sce_Lexer_Token* now_token = peek_sce_token_lists(sce_lexer_token_lists);
 	if (!now_token) return NULL;
 	if (now_token->sce_token_type != E_Sce_Lexer_Iden) return NULL;
-	if (simple_strcmp("event", now_token->sce_token_str.str__)) {
+	if (simple_strcmp("event", (const char *)now_token->sce_token_str.str__)) {
 		consume_sce_token_lists(sce_lexer_token_lists);
 		Sce_Ast_Node* left_ = build_sce_ast_using_event(sce_lexer_token_lists);
 		if (!left_) {
@@ -1154,7 +1154,7 @@ Sce_Ast_Node* build_sce_ast_using(Sce_Lexer_Token_Lists* sce_lexer_token_lists) 
 		}
 		return left_;
 	}
-	if (simple_strcmp("dl_sys", now_token->sce_token_str.str__)) {
+	if (simple_strcmp("dl_sys", (const char *)now_token->sce_token_str.str__)) {
 		consume_sce_token_lists(sce_lexer_token_lists);
 		Sce_Ast_Node* left_ = build_sce_ast_using_dl_sys(sce_lexer_token_lists);
 		if (!left_) {
@@ -1374,7 +1374,7 @@ Sce_Ast_Node* build_sce_ast_call_section_statement(Sce_Lexer_Token_Lists* sce_le
 	return NULL;
 }
 Sce_Ast_Node* build_sce_ast_call_section(Sce_Ast_Type sce_ast_call_section_type, Sce_Lexer_Token_Lists* sce_lexer_token_lists) {
-	if (expect_advance_consume_sce_token_lists(sce_lexer_token_lists, E_Sce_Lexer_Operator, ";")) {
+	if (expect_advance_consume_sce_token_lists(sce_lexer_token_lists, E_Sce_Lexer_Punchcute, ";")) {
 		Sce_Ast_Node* left_ = allocate_sce_ast_node();
 		if (!left_) return NULL;
 		left_->left = NULL;
@@ -1787,31 +1787,31 @@ static Sce_Ast_Node* build_sce_ast_logical_or(Sce_Lexer_Token_Lists* token_lists
 static Sce_Ast_Node* build_sce_ast_conditional(Sce_Lexer_Token_Lists* token_lists);
 
 static Sce_Ast_Type get_expect_consume_sce_bit_or(Sce_Lexer_Token_Lists* token_lists) {
-	const uint8_t* tokens[] = { SCE_TOKEN("|") };
+	const char* tokens[] = { "|" };
 	const Sce_Ast_Type types[] = { E_Sce_Ast_Bit_Or };
 	return get_lexer_expect_consume_sce(E_Sce_Lexer_Operator, token_lists, tokens, types, 1);
 }
 
 static Sce_Ast_Type get_expect_consume_sce_bit_xor(Sce_Lexer_Token_Lists* token_lists) {
-	const uint8_t* tokens[] = { SCE_TOKEN("^") };
+	const char* tokens[] = { "^" };
 	const Sce_Ast_Type types[] = { E_Sce_Ast_Bit_Xor };
 	return get_lexer_expect_consume_sce(E_Sce_Lexer_Operator, token_lists, tokens, types, 1);
 }
 
 static Sce_Ast_Type get_expect_consume_sce_bit_and(Sce_Lexer_Token_Lists* token_lists) {
-	const uint8_t* tokens[] = { SCE_TOKEN("&") };
+	const char* tokens[] = { "&" };
 	const Sce_Ast_Type types[] = { E_Sce_Ast_Bit_And };
 	return get_lexer_expect_consume_sce(E_Sce_Lexer_Operator, token_lists, tokens, types, 1);
 }
 
 static Sce_Ast_Type get_expect_consume_sce_logical_and(Sce_Lexer_Token_Lists* token_lists) {
-	const uint8_t* tokens[] = { SCE_TOKEN("&&") };
+	const char* tokens[] = { "&&" };
 	const Sce_Ast_Type types[] = { E_Sce_Ast_Logical_And };
 	return get_lexer_expect_consume_sce(E_Sce_Lexer_Operator, token_lists, tokens, types, 1);
 }
 
 static Sce_Ast_Type get_expect_consume_sce_logical_or(Sce_Lexer_Token_Lists* token_lists) {
-	const uint8_t* tokens[] = { SCE_TOKEN("||") };
+	const char* tokens[] = { "||" };
 	const Sce_Ast_Type types[] = { E_Sce_Ast_Logical_Or };
 	return get_lexer_expect_consume_sce(E_Sce_Lexer_Operator, token_lists, tokens, types, 1);
 }

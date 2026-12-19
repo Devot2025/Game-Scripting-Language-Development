@@ -29,6 +29,7 @@ static inline void putchar_sce_char(uint8_t buf){
 	}
 
 }
+
 static inline void putchar_sce_string(uint8_t * buf){
 	while(*buf){
 		putchar_sce_char(*buf);
@@ -37,6 +38,10 @@ static inline void putchar_sce_string(uint8_t * buf){
 	putchar('\\');
 	putchar('0');
 }
+static void print_virtual_inst_value(uint32_t idx){
+	printf("%"PRIu32" ", idx);
+}
+
 static void print_virtual_memory_ir(uint32_t idx){
 	if(!idx) printf("[0] ");
 	else if(idx <= SCE_VIRTUAL_REGISTER_RETURN){
@@ -51,10 +56,18 @@ static inline void print_sce_ir(Sce_Binary_Section instructions, bool break_poin
 	if (!instructions.instructions) return;
 	for (size_t i = 0; i < instructions.count; ++i) {
 		Sce_Binary_Machine_Instructions* next_ = instructions.instructions + i;
-		printf("|%-4lu|", i);
+		printf("|%-4zu|", i);
 		printf("_%s ", GET_SCE_IR_STRING(next_));
 		
-		if (next_->sce_bmr_code == E_SCE_BINARY_INST_ADD__) {
+		if (next_->sce_bmr_code == E_SCE_BINARY_INST_INC__) {
+			print_virtual_memory_ir(next_->ope1);
+			//print_virtual_memory_ir(next_->ope2);
+		}		
+		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_DEC__) {
+			print_virtual_memory_ir(next_->ope1);
+			//print_virtual_memory_ir(next_->ope2);
+		}
+		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_ADD__) {
 			print_virtual_memory_ir(next_->ope1);
 			print_virtual_memory_ir(next_->ope2);
 		}
@@ -161,14 +174,16 @@ static inline void print_sce_ir(Sce_Binary_Section instructions, bool break_poin
 
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_NAME__) {
-			printf("%s ", next_->scope2);
+			printf("%s ", access_inst_symbol_type(instructions.bytes.c_bytes_, *next_));
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_LABEL__) {
-			printf("%s ", next_->scope2);
-			printf("%lu ", next_->ope1);
+			printf("%s ", access_inst_symbol_type(instructions.bytes.c_bytes_, *next_));
+
+			printf("%"PRIu32"", next_->ope1);
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_LLABEL__) {
-			printf("%lu ", next_->ope2);
+			printf("%"PRIu32"", next_->ope2);
+
 		}
 
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_SYSTEM_CALL__) {
@@ -182,23 +197,23 @@ static inline void print_sce_ir(Sce_Binary_Section instructions, bool break_poin
 
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_MOV__) {
 			print_virtual_memory_ir(next_->ope1);
+			printf("%s ", access_inst_symbol_type(instructions.bytes.c_bytes_, *next_));
 
-			printf("&%s ", next_->scope2);
 		}
 
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_NMOV__) {
 			print_virtual_memory_ir(next_->ope1);
-			printf("&%%%s ", next_->scope2);
+			printf("&%%%s ", access_inst_symbol_type(instructions.bytes.c_bytes_, *next_));
+
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_MMOV__) {
 			print_virtual_memory_ir(next_->ope1);
-
-			printf("%s ", next_->scope2);
-
+			printf("%s ", access_inst_symbol_type(instructions.bytes.c_bytes_, *next_));
+			
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_IMOV__) {
 			print_virtual_memory_ir(next_->ope1);
-			printf("%lld ", access_inst_int_type(instructions.bytes.c_bytes_, *next_));
+			printf("%" PRId64 " ", access_inst_int_type(instructions.bytes.c_bytes_, *next_));
 
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_BMOV__) {
@@ -246,14 +261,14 @@ static inline void print_sce_ir(Sce_Binary_Section instructions, bool break_poin
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_MRMOV__) {
 			print_virtual_memory_ir(next_->ope1);
+			printf("%s ", access_inst_symbol_type(instructions.bytes.c_bytes_, *next_));
 
-			printf("%s ", next_->scope2);
 
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_FFMOV__) {
 			print_virtual_memory_ir(next_->ope1);
 
-			printf("%s ", next_->scope2);
+			printf("%s ", access_inst_symbol_type(instructions.bytes.c_bytes_, *next_));
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_NFRMOV__) {
 			print_virtual_memory_ir(next_->ope1);
@@ -310,7 +325,8 @@ static inline void print_sce_ir(Sce_Binary_Section instructions, bool break_poin
 			print_virtual_memory_ir(next_->ope1);
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_ALLOC__) {
-			printf("%s ", next_->scope2);
+			printf("%s ", access_inst_symbol_type(instructions.bytes.c_bytes_, *next_));
+
 		}
 
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_RALLOC__) {
@@ -323,7 +339,8 @@ static inline void print_sce_ir(Sce_Binary_Section instructions, bool break_poin
 			print_virtual_memory_ir(next_->ope2);
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_CALL__) {
-			printf("%s ", next_->scope2);
+			printf("%s ", access_inst_symbol_type(instructions.bytes.c_bytes_, *next_));
+
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_INDIRECT_CALL__) {
 			print_virtual_memory_ir(next_->ope1);
@@ -332,7 +349,8 @@ static inline void print_sce_ir(Sce_Binary_Section instructions, bool break_poin
 		
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_ACCESS_DLL_SYMBOLS__) {
 			print_virtual_memory_ir(next_->ope1);
-			printf("%s ", next_->scope2);
+			printf("%s ", access_inst_symbol_type(instructions.bytes.c_bytes_, *next_));
+
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_ACCESS_DLL_SYMBOLS__) {
 			print_virtual_memory_ir(next_->ope1);
@@ -340,42 +358,58 @@ static inline void print_sce_ir(Sce_Binary_Section instructions, bool break_poin
 
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_OPE_LINK_FUNCTION__) {
 			printf("%" PRIu32 " ", next_->ope1);
+			printf("%s ", access_inst_symbol_type(instructions.bytes.c_bytes_, *next_));
 
-			printf("%s ", next_->scope2);
 
 		}
 		
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_LINK_FUNCTION__) {
 			print_virtual_memory_ir(next_->ope1);
-			printf("%s ", next_->scope2);
+			printf("%s ", access_inst_symbol_type(instructions.bytes.c_bytes_, *next_));
+
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_LINK_FUNCTION_TEST__) {
 			print_virtual_memory_ir(next_->ope1);
 			print_virtual_memory_ir(next_->ope2);
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_JMP__) {
-			printf(GET_PRINT_STR_SVR(SCE_VIRTUAL_REGISTER_CMP_RETURN));
 			if(next_->ope2 == NORMAL_LLABEL_OPE_IDX){
-				printf("+%lu ", next_->ope1);
+				printf(GET_PRINT_STR_SVR(SCE_VIRTUAL_REGISTER_CMP_RETURN));
+				printf("+%"PRIu32"", next_->ope1);
+
 			}
 			else if(next_->ope2 == UNSIGNED_NORMAL_LLABEL_OPE_IDX){
-				printf("-%lu ", next_->ope1);
-			}
-			else{
-				printf("%lu ", next_->ope1);
-			}
-			printf("%lu ", next_->ope2);
+				printf(GET_PRINT_STR_SVR(SCE_VIRTUAL_REGISTER_CMP_RETURN));
+				printf("-%"PRIu32"", next_->ope1);
 
+			}
+			else if(next_->ope2 == START_LLABEL_OPE_IDX){
+				printf("%s ", start_label);
+			}
+			else if(next_->ope2 == MAIN_LLABEL_OPE_IDX){
+				printf("%s ", main_label);
+
+			}
+			else if(next_->ope2 == END_LLABEL_OPE_IDX){
+				printf("%s ", end_label);
+			}
+			else if(next_->ope2 == EXIT_LLABEL_OPE_IDX){
+				printf("%s ", exit_label);
+			}
+			else if(next_->ope2 == NEXT_LLABEL_OPE_IDX){
+				printf("%s ", next_label);
+			}
+			else printf("[%%0] ");
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_ACCESS_MEM_MEMBER__) {
 
 			print_virtual_memory_ir(next_->ope1);
-			printf("%s ", next_->scope2);
+			printf("%s ", access_inst_symbol_type(instructions.bytes.c_bytes_, *next_));
 
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_ACCESS_LABEL_MEMBER__) {
 			print_virtual_memory_ir(next_->ope1);
-			printf("%s ", next_->scope2);
+			printf("%s ", access_inst_symbol_type(instructions.bytes.c_bytes_, *next_));
 
 		}
 
@@ -385,25 +419,25 @@ static inline void print_sce_ir(Sce_Binary_Section instructions, bool break_poin
 
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_SAVE_REGISTER_STACK__) {
-			printf("%u ", next_->ope1);
-			printf("%u ", next_->ope2);
+			print_virtual_inst_value(next_->ope1);
+			print_virtual_inst_value(next_->ope2);
 		}
 
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_LOAD_REGISTER_STACK__) {
-			printf("%u ", next_->ope1);
-			printf("%u ", next_->ope2);
+			print_virtual_inst_value(next_->ope1);
+			print_virtual_inst_value(next_->ope2);
 
 		}
 
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_LOAD_REGISTER__) {
-			printf("%u ", next_->ope1);
-			printf("%u ", next_->ope2);
+			print_virtual_inst_value(next_->ope1);
+			print_virtual_inst_value(next_->ope2);
 
 		}
 			
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_SAVE_REGISTER__) {
-			printf("%u ", next_->ope1);
-			printf("%u ", next_->ope2);
+			print_virtual_inst_value(next_->ope1);
+			print_virtual_inst_value(next_->ope2);
 
 		}
 
@@ -414,26 +448,25 @@ static inline void print_sce_ir(Sce_Binary_Section instructions, bool break_poin
 		}
 
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_ADD_STACK__) {
-			printf("%u ", next_->ope1);
+			print_virtual_inst_value(next_->ope1);
 
 		}
 
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_SUB_STACK__) {
-			printf("%u ", next_->ope1);
-
+			print_virtual_inst_value(next_->ope1);
 		}
 				
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_ADD_SSTACK_POINT__) {
-			printf("%u ", next_->ope1);
+			print_virtual_inst_value(next_->ope1);
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_SUB_SSTACK_POINT__) {
-			printf("%u ", next_->ope1);
+			print_virtual_inst_value(next_->ope1);
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_ADD_STACK_POINT__) {
-			printf("%u ", next_->ope1);
+			print_virtual_inst_value(next_->ope1);
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_SUB_STACK_POINT__) {
-			printf("%u ", next_->ope1);
+			print_virtual_inst_value(next_->ope1);
 		}
 		else if (next_->sce_bmr_code == E_SCE_BINARY_INST_DELETE_REGISTER__) {
 			print_virtual_memory_ir(next_->ope1);

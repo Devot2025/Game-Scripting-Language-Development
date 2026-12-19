@@ -1,0 +1,6 @@
+LIBRARY sce_kernel
+
+EXPORTS
+    build_buffers DATA
+    sce_fatal_buffer DATA
+    delete_stack_trace

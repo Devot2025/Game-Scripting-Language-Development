@@ -8,7 +8,8 @@
 #ifdef SCE_DEBUGGER_
 
 #include "sce_run_vm.h"
-static uint8_t fatal_error_buffer[100];
+#include "sce_os_dl.hint"
+
 typedef struct Sce_Internal_Debugger{
     size_t db_lines__;
     long db_code__;
@@ -19,14 +20,14 @@ typedef struct Sce_Internal_Debugger{
 }Sce_Internal_Debugger;
 
 #define set_debug_information(out_code, out_str, out_level) \
-(Sce_Internal_Debugger){.db_lines__ = __LINE__, .db_code__ = out_code, .db_file_name__ = __FILE__, .db_func_name__ = __func__, .db_usr_str__ = out_str, .db_level__ = out_level}
+(Sce_Internal_Debugger){.db_lines__ = (size_t)__LINE__, .db_code__ = out_code, .db_file_name__ = __FILE__, .db_func_name__ = __func__, .db_usr_str__ = out_str, .db_level__ = out_level}
 
-static int dp_puts_ln(Sce_Internal_Debugger * edp, long out_base){
+sce_si_strap int dp_puts_ln(Sce_Internal_Debugger * edp, long out_base){
     /*error code.*/
     if(edp->db_code__ < out_base){
         tmp_printf_e("[ERROR]\n");
         tmp_printf_e("* file name : %s\n", edp->db_file_name__);
-        tmp_printf_e("* lines     : %lu\n", edp->db_lines__);
+        tmp_printf_e("* lines     : %zu\n", edp->db_lines__);
         tmp_printf_e("* func name : %s\n", edp->db_func_name__);
         tmp_printf_e("* out code  : %ld ", edp->db_code__);
         tmp_printf_e("* log str   : %s\n", edp->db_usr_str__);
@@ -34,7 +35,7 @@ static int dp_puts_ln(Sce_Internal_Debugger * edp, long out_base){
     else{
         tmp_printf_e("[OUT]\n");
         tmp_printf_e("* file name : %s\n", edp->db_file_name__);
-        tmp_printf_e("* lines     : %lu \n", edp->db_lines__);
+        tmp_printf_e("* lines     : %zu \n", edp->db_lines__);
         tmp_printf_e("* func name : %s\n", edp->db_func_name__);
         tmp_printf_e("* out code  : %ld\n", edp->db_code__);
         tmp_printf_e("* log str   : %s\n", edp->db_usr_str__);
@@ -49,7 +50,7 @@ static int dp_puts_ln(Sce_Internal_Debugger * edp, long out_base){}
 #endif //SCE_DEBUGGER_
 
 typedef struct Sce_Status_Base_Objects{
-    uint8_t * status_str_;
+    char * status_str_;
     struct Sce_Stack_Trace * st_;
     Sce_Object_Status object_status;
 }Sce_Status_Base_Objects;
@@ -84,11 +85,9 @@ typedef struct Sce_Fatal_Error_Objects{
 }Sce_Fatal_Error_Objects;
 typedef Sce_VM_Error_Objects Sce_Invalid_Register_Error;
 typedef Sce_Fatal_Error_Objects Sce_Memory_Error;
-static uint8_t sce_fatal_buffer[100]={0};
-static Sce_Fatal_Error_Objects sce_fatal_object = {0};
-
 #define is_sce_error_str_free(sbo___) (&sce_fatal_buffer[0] != sbo___.status_str_)
 
+sce_dl_strap extern char sce_fatal_buffer[100];
 /**
  * 
 */
@@ -105,8 +104,8 @@ static Sce_Fatal_Error_Objects sce_fatal_object = {0};
  * 
 */
 typedef struct Sce_Stack_Trace{
-    const uint8_t * stack_;
+    const char * stack_;
     struct Sce_Stack_Trace* next_;
 }Sce_Stack_Trace;
-
+#define SCE_OS_EXCEPTION 0
 #endif //SCE_INTERNAL_RUNTIME_ERROR_H_

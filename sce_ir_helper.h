@@ -30,6 +30,8 @@ CONVERT_FUNC(E_SCE_BINARY_INST_FILED_CHECKER__),\
 CONVERT_FUNC(E_SCE_BINARY_INST_UDL__),\
 CONVERT_FUNC(E_SCE_BINARY_INST_NAME__),\
 CONVERT_FUNC(E_SCE_BINARY_INST_ADD__),\
+CONVERT_FUNC(E_SCE_BINARY_INST_INC__),\
+CONVERT_FUNC(E_SCE_BINARY_INST_DEC__),\
 CONVERT_FUNC(E_SCE_BINARY_INST_SUB__),\
 CONVERT_FUNC(E_SCE_BINARY_INST_MUL__),\
 CONVERT_FUNC(E_SCE_BINARY_INST_DIV__),\
@@ -58,6 +60,9 @@ CONVERT_FUNC(E_SCE_BINARY_INST_SYSTEM_CALL__),\
 CONVERT_FUNC(E_SCE_BINARY_INST_ACCESS_MEM_MEMBER__),\
 CONVERT_FUNC(E_SCE_BINARY_INST_ACCESS_LABEL_MEMBER__),\
 CONVERT_FUNC(E_SCE_BINARY_INST_ACCESS_ARRAY_MEMORY__),\
+CONVERT_FUNC(E_SCE_BINARY_INST_ACCESS_ITER_START__),\
+CONVERT_FUNC(E_SCE_BINARY_INST_ACCESS_ITER_NXT_),\
+CONVERT_FUNC(E_SCE_BINARY_INST_ACCESS_ITER_END__),\
 CONVERT_FUNC(E_SCE_BINARY_INST_ARRAY_SIZE__),\
 CONVERT_FUNC(E_SCE_BINARY_INST_LABEL__),\
 CONVERT_FUNC(E_SCE_BINARY_INST_LLABEL__),\
@@ -82,11 +87,13 @@ CONVERT_FUNC(E_SCE_BINARY_INST_LOAD_DYNAMIC_LINK__),\
 CONVERT_FUNC(E_SCE_BINARY_INST_LINK_FUNCTION__),\
 CONVERT_FUNC(E_SCE_BINARY_INST_LINK_FUNCTION_TEST__),\
 CONVERT_FUNC(E_SCE_BINARY_INST_ACCESS_DLL_SYMBOLS__),\
+CONVERT_FUNC(E_SCE_BINARY_INST_EXTERNAL_LOAD__),\
 CONVERT_FUNC(E_SCE_BINARY_INST_DELETE_REGISTER__),
 
 typedef enum Sce_Binary_Instruction {
 	SET_SCE_BINARY_MACHINE_TYPE(CONVERT_DEFINE)
 }Sce_Binary_Instruction;
+
 typedef struct Sce_Binary_Symbols_Data{
 	const char * name_;
 	uint32_t 	 i_;
@@ -100,14 +107,17 @@ typedef struct Sce_Const_Byte{
 typedef struct Sce_Binary_Machine_Instructions {
 	Sce_Binary_Instruction sce_bmr_code;
 	uint32_t ope1;
-	union {
-		uint32_t ope2;
-		uint8_t* scope2;
-	};
+	uint32_t ope2;
 }Sce_Binary_Machine_Instructions;
+
+
 typedef struct Sce_Dynamic_Link{
 	uint8_t * path_;
 }Sce_Dynamic_Link;
+typedef struct Sce_Resolve_Path{
+	const char * resolve_path;
+	size_t resolve_len;
+}Sce_Resolve_Path;
 typedef struct Sce_Binary_Section {
 	size_t count;
 	Sce_Binary_Machine_Instructions* instructions;
@@ -115,7 +125,9 @@ typedef struct Sce_Binary_Section {
 	size_t d_count;
 	size_t s_count;
 	Sce_Const_Byte bytes;
+	Sce_Resolve_Path rpath;
 }Sce_Binary_Section;
+
 #define access_inst_const_type(type_, c_byte_, inst_) (type_*)(c_byte_ + (inst_).ope2) 
 #define access_inst_vrt_type(c_byte___, inst___)  access_inst_const_virtual_value((inst___).ope2, c_byte___)
 #define access_inst_bol_type(c_byte___, inst___)  *access_inst_const_type(bool, c_byte___, inst___)
@@ -124,6 +136,7 @@ typedef struct Sce_Binary_Section {
 #define access_inst_flt_type(c_byte___, inst___)  access_inst_const_float_value((inst___).ope2, c_byte___)
 #define access_inst_dbl_type(c_byte___, inst___)  access_inst_const_double_value((inst___).ope2, c_byte___)
 #define access_inst_str_type(c_byte___, inst___)  access_inst_const_type(uint8_t, c_byte___, inst___)
+#define access_inst_symbol_type(c_byte___, inst___)  access_inst_const_type(uint8_t, c_byte___, inst___)
 
 #define SCE_VIRTUAL_REGISTER_MAX SCE_SUPPORT_SIZE
 #define SCE_VIRTUAL_GENERAL_REGISTER_MAX (SCE_SUPPORT_SIZE + 1)
@@ -132,6 +145,8 @@ typedef struct Sce_Binary_Section {
 #define SCE_VIRTUAL_REGISTER_MAX_ (SCE_SUPPORT_SIZE + 2)
 #define SCE_VIRTUAL_STACK_MIN SCE_VIRTUAL_REGISTER_MAX_
 #define GET_SCE_STACK_START_OFFSET(idx) idx - SCE_VIRTUAL_STACK_MIN
+#define SCE_STACK_POINT_START 0
+
 /*
 #ifndef SCE_X86_ARCH_ENV_
 
@@ -144,47 +159,44 @@ typedef struct Sce_Binary_Section {
 #define GET_SCE_STACK_START_OFFSET(idx) idx - SCE_VIRTUAL_STACK_MIN
 #endif
 */
-#define SCE_ADD_OPERATOR_OVERRIDE 0
-#define SCE_SUB_OPERATOR_OVERRIDE 0
-#define SCE_MUL_OPERATOR_OVERRIDE 0
-#define SCE_DIV_OPERATOR_OVERRIDE 0
-#define SCE_MOD_OPERATOR_OVERRIDE 0
-static const char call_write_string__[] = "__write__";
-static const char call_read_string__[]  = "__read__";
-static const char call_open_string__[]  = "__open__";
-static const char call_close_string__[] = "__close__";
-static const char call_sizeof_string__[] = "__in_id__";
-static const char call_rflush_string__[] = "__rflush__";
-static const char call_wflush_string__[] = "__wflush__";
-static const char call_thread_string__[] = "__thread__";
-static const char call_os_string__[] = "__os__";
-static const char call_sp_string__[] = "__sp__";
-static const char call_sp_size_string__[] = "__sp_size__";
-static const char call_register_string__[] = "__register__";
-static const char call_sys_proc_string__[] = "__sys_proc__";
 
-static const char global_label[]    = "%global";
-static const char start_label[]     = "%start";
-static const char main_label[]      = "%main";
-static const char end_label[]       = "%end";
-static const char exit_label[]      = "%exit";
-static const char if_label_prefix[] = "%%if%lu";
+#define SCE_ADD_OPERATOR_OVERRIDE 0
+#define SCE_SUB_OPERATOR_OVERRIDE 1
+#define SCE_MUL_OPERATOR_OVERRIDE 2
+#define SCE_DIV_OPERATOR_OVERRIDE 3
+#define SCE_MOD_OPERATOR_OVERRIDE 4
+#define SCE_INC_OPERATOR_OVERRIDE 5
+#define SCE_DEC_OPERATOR_OVERRIDE 6
+
+extern const char* call_override_string[];
+extern char call_write_string__[];
+extern char call_read_string__[];
+extern char call_open_string__[];
+extern char call_close_string__[];
+extern char call_rflush_string__[];
+extern char call_wflush_string__[];
+extern char call_thread_string__[];
+extern char call_os_string__[];
+extern char call_sp_string__[];
+extern char call_sp_size_string__[];
+extern char call_register_string__[];
+extern char call_sys_proc_string__[];
+
+extern char global_label[];
+extern char start_label[];
+extern char main_label[];
+extern char end_label[];
+extern char exit_label[];
+extern char next_label[];
+
 #define NORMAL_LLABEL_OPE_IDX 0
 #define UNSIGNED_NORMAL_LLABEL_OPE_IDX 1
 #define START_LLABEL_OPE_IDX 2
 #define MAIN_LLABEL_OPE_IDX 3
 #define END_LLABEL_OPE_IDX 4
 #define EXIT_LLABEL_OPE_IDX 5
+#define NEXT_LLABEL_OPE_IDX 6
 
-static const char  end_while_label_prefix[] = "%%endwhile%lu";
-static const char left_hand_value_error[]        = "Error : The left-hand side value must be a substituted value.";
-static const char already_name_value_error[]     = "Error : %s is already defined.";
-static const char not_defined_name_value_error[] = "Error : %s is not defined.";
-static const char access_member_error[] = "Error : expect to ';'.";
-#define IF_LABEL_PREFIX_SIZE sizeof(if_label_prefix) - 1
-#define START_LABEL_PREFIX_SIZE sizeof(start_label) - 1
-#define MAIN_LABEL_PREFIX_SIZE sizeof(main_label) - 1
-#define END_LABEL_PREFIX_SIZE sizeof(end_label) - 1
 #define system_call_write_args_min__ 3
 #define system_call_write_args_max__ 3
 #define system_call_read_args__ 3
@@ -232,12 +244,11 @@ static const char access_member_error[] = "Error : expect to ';'.";
 #define SYSTEM_CALL_SP_SIZE_STRING  call_sp_size_string__
 #define SYSTEM_CALL_SYS_PROC_STRING  call_sys_proc_string__
 
-
-static inline bool access_inst_const_bool_value(size_t idx_, const void * src_){bool d_;smart_memcpy_p(&d_, (uint8_t *)src_ + idx_, bool, 1); return d_;}
-static inline uint32_t access_inst_const_virtual_value(size_t idx_, const void * src_){uint32_t d_;smart_memcpy_p(&d_, (uint8_t *)src_ + idx_, uint32_t, 1); return d_;}
-static inline uint8_t access_inst_const_char_value(size_t idx_, const void * src_){uint8_t d_;smart_memcpy_p(&d_, (uint8_t *)src_ + idx_, uint8_t, 1); return d_;}
-static inline int64_t access_inst_const_int_value(size_t idx_, const void * src_){int64_t d_;smart_memcpy_p(&d_, (uint8_t *)src_ + idx_, int64_t, 1); return d_;}
-static inline float access_inst_const_float_value(size_t idx_, const void * src_){float d_;smart_memcpy_p(&d_, (uint8_t *)src_ + idx_, float, 1); return d_;}
-static inline double access_inst_const_double_value(size_t idx_, const void * src_){double d_;smart_memcpy_p(&d_, (uint8_t *)src_ + idx_, double, 1); return d_;}
+sce_si_strap bool access_inst_const_bool_value(size_t idx_, const void * src_){bool d_;smart_memcpy_p(&d_, (uint8_t *)src_ + idx_, bool, 1); return d_;}
+sce_si_strap uint32_t access_inst_const_virtual_value(size_t idx_, const void * src_){uint32_t d_;smart_memcpy_p(&d_, (uint8_t *)src_ + idx_, uint32_t, 1); return d_;}
+sce_si_strap uint8_t access_inst_const_char_value(size_t idx_, const void * src_){uint8_t d_;smart_memcpy_p(&d_, (uint8_t *)src_ + idx_, uint8_t, 1); return d_;}
+sce_si_strap int64_t access_inst_const_int_value(size_t idx_, const void * src_){int64_t d_;smart_memcpy_p(&d_, (uint8_t *)src_ + idx_, int64_t, 1); return d_;}
+sce_si_strap float access_inst_const_float_value(size_t idx_, const void * src_){float d_;smart_memcpy_p(&d_, (uint8_t *)src_ + idx_, float, 1); return d_;}
+sce_si_strap double access_inst_const_double_value(size_t idx_, const void * src_){double d_;smart_memcpy_p(&d_, (uint8_t *)src_ + idx_, double, 1); return d_;}
 
 #endif

@@ -6,7 +6,7 @@
 #define SCE_AST_DEBUG_SPLIT_END_BRANCH   "|----- "
 #define SCE_AST_DEBUG_SPLIT_NEXT_BRANCH  "|_____ "
 
-sce_si_strap void print_ast_debug(Sce_Ast_Node* ast, const uint8_t * prefix, bool last_check) {
+sce_si_strap void print_ast_debug(Sce_Ast_Node* ast, const char * prefix, bool last_check) {
 	if (!ast)return;
 
 	fputs((const char *)prefix, stdout);
@@ -36,7 +36,7 @@ sce_si_strap void print_ast_debug(Sce_Ast_Node* ast, const uint8_t * prefix, boo
 		printf("(\x1b[33m%c\x1b[0m)", *(const char*)ast->data.buf);
 	}
 	else if (is_sce_ast_type(ast, E_Sce_Ast_Int_Value)) {
-		printf("(\x1b[33m%lld\x1b[0m)", *(const int64_t*)ast->data.buf);
+		printf("(\x1b[33m%"PRId64"\x1b[0m)", *(const int64_t*)ast->data.buf);
 
 	}
 	else if (is_sce_ast_type(ast, E_Sce_Ast_String_Value)) {
@@ -46,7 +46,7 @@ sce_si_strap void print_ast_debug(Sce_Ast_Node* ast, const uint8_t * prefix, boo
 	else printf("%s", GET_SCE_AST_STRING(ast));
 	putchar('\n');
 
-	uint8_t next_prefix[256];
+	char next_prefix[256];
 
 	snprintf((char* const)next_prefix, sizeof(next_prefix) / sizeof(next_prefix[0]), "%s%s", prefix, last_check ? SCE_AST_DEBUG_EMPTY_BRANCH : SCE_AST_DEBUG_V_BRANCH);
 
@@ -111,7 +111,7 @@ sce_si_strap void normal_debug_sce_ast_print(Sce_Ast_Node* ast, uint32_t src_idx
 	if (ast->data.buf) {
 		if (ast->data.ast_type == E_Sce_Ast_Iden) printf("(%s)", (uint8_t*)ast->data.buf);
 		if (ast->data.ast_type == E_Sce_Ast_Var_Decl) printf("(%s)", (uint8_t*)ast->data.buf);
-		else if (ast->data.ast_type == E_Sce_Ast_Int_Value) printf("(%llu)", *(uint64_t*)ast->data.buf);
+		else if (ast->data.ast_type == E_Sce_Ast_Int_Value) printf("(%"PRId64")", *(int64_t*)ast->data.buf);
 
 	}
 	putchar('\n');

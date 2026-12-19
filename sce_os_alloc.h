@@ -4,7 +4,31 @@
 //#include <sce_run_vm.h>
 #include "limits.h"
 #if defined(_WIN32) || defined(_WIN64)
-#include <Windows.h>
+#ifndef WIN_CROSS_COMPILER
+    #include <Windows.h>
+#else
+
+
+#ifndef _WIN32_WINNT
+#define _WIN32_WINNT 0x0600
+#else
+#if _WIN32_WINNT < 0x600
+#undef _WIN32_WINNT
+#define _WIN32_WINNT 0x0600
+#endif
+
+#endif
+
+#ifndef WINVER
+#define WINVER 0x0600
+#if WINVER < 0x600
+#undef WINVER
+#define WINVER 0x0600
+#endif
+#endif
+    #include <windows.h>
+#endif
+
 #define sce_alloc_type MEM_RESERVE | MEM_COMMIT
 #define sce_os_alloc(size__) VirtualAlloc(sce_start_address, size__, sce_alloc_type, PAGE_READWRITE)
 #define sce_os_free(block__, size__) VirtualFree(block__, 0, MEM_RELEASE)

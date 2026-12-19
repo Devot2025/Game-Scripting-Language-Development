@@ -2,17 +2,25 @@
 #define _EXT_ALLOC_H_
 #include <stdio.h>
 #include <stdint.h>
-#include <stdlib.h>
 #include <string.h>
 #include <stdbool.h>
 #define tmp_printf_e(...) fprintf(stderr, __VA_ARGS__)
 #define MALLOC_ERROR_STRING "error : failed to memory allocation."
 #define GET_ARRAY_SIZE(arr) sizeof(arr) / sizeof(arr[0])
 #define test_size_t_max(value____) (value____ == SIZE_MAX)
+#ifndef USE_SHARE_STD_NO_WARRANTY
+#include <stdlib.h>
 #define e_free    free
 #define e_malloc  malloc
 #define e_calloc  calloc
 #define e_realloc realloc
+#else
+#include "ext_alloc_def.h"
+#define e_free    bbfree__
+#define e_malloc  bbmalloc__
+#define e_calloc  bbcalloc__
+#define e_realloc bbrealloc__
+#endif
 
 #define s_free(ptr) (e_free(ptr), ptr = NULL)
 #define calc_type_size(type, size) (sizeof(type) * (size))
@@ -29,6 +37,7 @@
 #define smart_memcpy(dst, src, type, size) memcpy(&dst, &src, (size) * sizeof(type))
 #define smart_memcpy_p(dst, src, type, size) memcpy(dst, src, (size) * sizeof(type))
 #define smart_memsame(dst, src, type, size) memcmp(dst, src, sizeof(type) * size) == 0
+
 bool safety_realloc(void** block, size_t now_index, size_t* now_size, size_t type_size);
 
 bool clamp_realloc(void** block, size_t clamp_cap, size_t* now_cap, size_t type_size);

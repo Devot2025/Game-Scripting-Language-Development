@@ -1,8 +1,24 @@
 #include "sce_array_list.h"
 #include "sce_run_error_func.h"
 #include "sce_run_vm_helper.h"
-static inline void func(){
-	set_new_heap_memory_table(NULL, NULL, NULL, 1);
+
+Sce_Built_In_Label array_class_built_in_address[] = {
+	{.label_address = sce_size, .label_name = "size"},
+	{.label_address = sce_sum, .label_name = "sum"},
+	{.label_address = sce_append, .label_name = "append"},
+	{.label_address = sce_remove, .label_name = "remove"},
+};
+Sce_Built_In_Label_Table array_class_built_in_table = {
+	.label_ = array_class_built_in_address,
+	.size_ = sizeof(array_class_built_in_address) / sizeof(Sce_Built_In_Label)
+};
+bool sce_access_array_basic(Sce_Virtual_Register * svrr, Sce_Virtual_Register * svr1, Sce_Virtual_Register * svr2) {
+	if (check_range_idx(*access_svr_lavalue(*svr1), access_svr_ivalue(*svr2))) {
+		svrr->sce_run_value.value_type = E_Sce_Run_Mem_Value;
+		access_svr_mvalue(*svrr) = &access_list_array_memory(*access_svr_lavalue(*svr1), access_svr_ivalue(*svr2));
+		return true;
+	}
+	return false;
 }
 
 void sce_access_array(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* sce_inst) {
@@ -313,11 +329,12 @@ sce_built_in_basic_define(remove) {
 	}
 	int64_t i_ = access_svr_ivalue(*svr2);
 	if(!access_svr_lavalue(*svr1)->size_) goto RETURN_LABEL;
-	if(i_ >= access_svr_lavalue(*svr1)->size_) {
+	if(i_ < 0 || i_ >= access_svr_lavalue(*svr1)->size_) {
 		ctx_array_index_failed(*dst_, svrs+SCE_VIRTUAL_REGISTER_RETURN,heap_, run_value_type_str[svr1->sce_run_value.value_type]);
 		return;
 	}
-	for(size_t i = i_; i < access_svr_lavalue(*svr1)->size_ - 1; ++i){
+
+	for(int64_t i = i_; i < access_svr_lavalue(*svr1)->size_ - 1; ++i){
 		access_list_array_memory(*access_svr_lavalue(*svr1), i_) = access_list_array_memory(*access_svr_lavalue(*svr1), i_ + 1);
 	}
 	access_svr_lavalue(*svr1)->size_--;

@@ -1,4 +1,20 @@
 #include "sce_bytes.h"
+#include "sce_speed_alloc.h"
+#include "sce_interanal_runtime_error.h"
+Sce_Built_In_Label byte_class_built_in_address[] = {
+	{.label_address = sce_byte_to_bool, .label_name = "to_bool"},
+	{.label_address = sce_byte_to_char, .label_name = "to_char"},
+	{.label_address = sce_byte_to_int, .label_name = "to_int"},
+	{.label_address = sce_byte_to_float, .label_name = "to_float"},
+	{.label_address = sce_byte_to_double, .label_name = "to_double"},
+	{.label_address = sce_byte_to_string, .label_name = "to_string"},
+};
+
+Sce_Built_In_Label_Table byte_class_built_in_table = {
+	.label_ = byte_class_built_in_address,
+	.size_ = sizeof(byte_class_built_in_address) / sizeof(Sce_Built_In_Label)
+};
+
 bool new_sce_bytes(Sce_Virtual_Memory * mem1, void * buffer_, size_t buffer_size, Sce_Label_Context_Heap_Table ** heap_, size_t *size_){
     Sce_Bytes * new_ = sce_speed_type_alloc(Sce_Bytes);
     if (!new_) return false;
@@ -152,7 +168,7 @@ void sce_built_in_prefix(byte_to_double)(uint32_t argc, Sce_Virtual_Register* sv
     }
     double res_;
     smart_memcpy_p(&res_, (uint8_t *)access_svr_byvalue(*svr1)->buffer_ + req_sz_, double, 1);
-    set_register_float_value(*svrr, res_);
+    set_register_double_value(*svrr, res_);
     access_svr_byvalue(*svr1)->idx_ += sizeof(double);
 }
 #define sce_byte_to_string_argc_num 2

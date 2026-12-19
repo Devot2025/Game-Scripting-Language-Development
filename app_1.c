@@ -5,31 +5,151 @@
 #include "sce_ir_debug.h"
 #include "sce_run.h"
 #include "scb_file_process.h"
-#include "sce_speed_alloc.h"
 #include "sce_speed_alloc_leak.h"
-uint8_t* load_files(const uint8_t* paths);
+#include "sce_code.h"
+#include "sce_core.h"
 uint8_t* insert_std_code(uint8_t* buf);
-FILE * open_sce_system_call_std_file(const int64_t arg_){
-	const FILE * std_files[]={stdin, stdout, stderr, NULL};
-	return std_files[arg_];
+static int sce_view_help_process(const char * const exe_path_, size_t resolve_exe_path_idx_){
+	union help_resolve_path_t{
+		char thelp_path_[256];
+		char buf_[256];
+		char * help_path_;
+	}help_paths;
+	const char help_file_[] = "sce.help";
+	if(resolve_exe_path_idx_ > SIZE_MAX - sizeof(help_file_)) {
+		fprintf(stderr, "Help path is too long.\n");
+		return -1;
+	}
+	size_t test_path_size_ = resolve_exe_path_idx_ + sizeof(help_file_);
+	FILE * fp_ = NULL;
+	if(test_path_size_ <= sizeof(help_paths.thelp_path_)){
+		smart_memcpy_p(help_paths.thelp_path_, exe_path_, char, resolve_exe_path_idx_);
+		smart_memcpy_p(help_paths.thelp_path_ + resolve_exe_path_idx_, help_file_, char, sizeof(help_file_));
+		fp_ = fopen(help_paths.thelp_path_, "r");
+		if(!fp_) goto FILE_OPEN_FAILED_LABEL;
+		while((fgets(help_paths.buf_, sizeof(help_paths.buf_), fp_) != NULL)) printf("%s",help_paths.buf_);
+		fclose(fp_);
+		putc('\n', stdout);
+	}
+	else{
+		help_paths.help_path_ = s_malloc(char, resolve_exe_path_idx_ + sizeof(help_file_)/*NULL*/);
+		if(!help_paths.help_path_){
+			fprintf(stderr, "Failed to Memory Allocation.\n");
+			return -1;
+		}
+		smart_memcpy_p(help_paths.help_path_, exe_path_, char, resolve_exe_path_idx_);
+		smart_memcpy_p(help_paths.help_path_ + resolve_exe_path_idx_, help_file_, char, sizeof(help_file_));
+		fp_ = fopen(help_paths.help_path_, "r");
+		if(!fp_) {
+			s_free(help_paths.help_path_);
+			goto FILE_OPEN_FAILED_LABEL;
+		}
+		char * t_path_ = help_paths.help_path_;
+		while((fgets(help_paths.buf_, sizeof(help_paths.buf_), fp_) != NULL)) printf("%s",help_paths.buf_);
+		fclose(fp_);
+		putc('\n', stdout);
+		s_free(t_path_);
+	}
+	return 0;
+	FILE_OPEN_FAILED_LABEL:
+	fprintf(stderr, "Failed to open sce.help\n");
+	return -1;
 }
-FILE * open_sce_system_call_file(const uint8_t * filename_, const uint8_t * mode_){
-	return fopen(filename_, mode_);
-}
-void open_sce_system_call(){
 
+static int resolve_sce_compiler_option(const int argc, char * const * argv, const char ** script_path, const char ** event_name, const char ** binary_path, uint64_t * const compiler_optional){
+	*compiler_optional = 0;
+	if(argc == 0) abort();
+	const char * const exe_ = argv[0];
+	size_t exe_path_ = sce_load_resolve_file_path(exe_);
+	static const char help_[] = "--help";
+	static const char binary_[] = "--b";
+	static const char debug_[] = "--d";
+	static const char object_[] = "--obj";
+	static const char sce_executable_object_[] = "seo";
+	static const char sce_internal_load_object[] = "ilo";
+	static const char sce_external_load_object[] = "elo";
+	static const char sce_protected_internal_load_object[] = "pilo";
+	const uint8_t sce_db = (0x1);
+	//static uint8_t sce_unko = (0);
+	const uint16_t sce_seo = (0x1) << 8;
+	const uint16_t sce_ilo = (0x2) << 8;
+	const uint16_t sce_elo = (0x3) << 8;
+	const uint16_t sce_pilo = (0x4) << 8;
+	*script_path = "test.sce";
+	*event_name = "EVENT1";
+	*binary_path = "test.scb";
+	for(int i = 1; i < argc; ++i){
+		if(simple_strcmp(argv[i], debug_)){
+			*compiler_optional |= sce_db;
+		}
+		else if(simple_strcmp(argv[i], object_)){
+			++i;
+			if(i < argc) {
+				if(simple_strcmp(argv[i], sce_executable_object_)){
+					/**111111100001111*/
+					*compiler_optional &= ((uint64_t)~((uint64_t)0xFF << 8));
+					*compiler_optional |= sce_seo;
+				}
+				else if(simple_strcmp(argv[i], sce_internal_load_object)){
+					*compiler_optional &= ((uint64_t)~((uint64_t)0xFF << 8));
+					*compiler_optional |= sce_ilo;
+				}
+				else if(simple_strcmp(argv[i], sce_external_load_object)){
+					*compiler_optional &= ((uint64_t)~((uint64_t)0xFF << 8));
+					*compiler_optional |= sce_elo;
+				
+				}
+				else if(simple_strcmp(argv[i], sce_protected_internal_load_object)){
+					*compiler_optional &= ((uint64_t)~((uint64_t)0xFF << 8));
+
+					*compiler_optional |= sce_pilo;
+
+				}
+				else{
+					*compiler_optional &= ((uint64_t)~((uint64_t)0xFF << 8));/*not error*/
+				}
+			}
+			else{
+				fprintf(stderr, "error: missing argument for '%s'\n", object_);
+				return -1;
+			}
+		}
+		else if(simple_strcmp(argv[i], help_)){
+			//TODO:
+			return sce_view_help_process(argv[0], exe_path_);
+		}
+		else if(simple_strcmp(argv[i], binary_)){
+			++i;
+			if(i < argc) 
+			*binary_path = *(argv + i);
+			else {
+				fprintf(stderr, "error: missing argument for '%s'\n", binary_);
+				return -1;
+			}
+		}
+		else{
+			*script_path = *(argv + i);
+			++i;
+			if(i < argc) *event_name = *(argv + i);
+			else {
+				fprintf(stderr, "error: missing argument for 'event name'\n");
+				return -1;
+			}
+		}
+	}
+	return 1;
 }
 
 int main(int argc, char** argv) {
 	printf("<----SCE LANGUAGE---->\n");
-	if (argc > 3) {
-		fprintf(stderr, "Usage: %s [script.sce] [event]\n", argv[0]);
-		return EXIT_FAILURE;
-	}
-	const char* script_path = argc > 1 ? argv[1] : "test.sce";
-	const char* event_name = argc > 2 ? argv[2] : "EVENT1";
+	const char* script_path;
+	const char* event_name;
+	const char *binary_path;
+	uint64_t sce_optional_;
+	int u = resolve_sce_compiler_option(argc, argv, &script_path, &event_name, &binary_path, &sce_optional_);
+	if(!u) return EXIT_SUCCESS;
+	else if(u < 0)return EXIT_FAILURE;
 	uint8_t* source_buf = load_files((const uint8_t*)script_path);
-
 	if (!source_buf) {
 		fprintf(stderr, "Failed to read script: %s\n", script_path);
 		return EXIT_FAILURE;
@@ -41,22 +161,21 @@ int main(int argc, char** argv) {
 		return EXIT_FAILURE;
 	}
 
-	Sce_Lexer_Token_Lists sce_lex = start_lexer_sce(buf);
+	Sce_Lexer_Token_Lists lex_ = start_lexer_sce(buf);
 
-	Sce_Ast_Node* sce_ast = start_build_sce_ast(&sce_lex);
+	Sce_Ast_Node * ast_ = start_build_sce_ast(&lex_);
 	s_free(buf);
-	delete_lexer_sce_lists(&sce_lex);
-	if (!sce_ast) {
+	delete_lexer_sce_lists(&lex_);
+	if (!ast_) {
 		fprintf(stderr, "Failed to parse script: %s\n", script_path);
 		return EXIT_FAILURE;
 	}
+	size_t resolve_path = sce_load_resolve_file_path(script_path);
 	bool ir_is_error = false;
-	start_print_ast_debug(sce_ast);
-
-	Sce_Binary_Section ir = sce_start_build_binary_run_code(&ir_is_error, sce_ast);
-
-	delete_sce_ast_node(sce_ast);
-
+	Sce_Binary_Section ir = sce_start_build_binary_run_code(&ir_is_error, ast_, script_path, resolve_path);
+	///start_print_ast_debug(sce_ast);
+	delete_sce_ast_node(ast_);
+	
 	if (ir_is_error || !ir.instructions || !ir.count) {
 		delete_sce_binary_instructions(&ir);
 		fprintf(stderr, "Failed to compile script: %s\n", script_path);
@@ -65,29 +184,25 @@ int main(int argc, char** argv) {
 		putchar('\n');
 		return EXIT_FAILURE;
 	}
-
 	print_sce_ir(ir, false);
 	printf("RUN >> "); getchar();
 	sce_rflush(stdin);
 	putchar('\n');
-	Sce_VM_Context vm_context;
-	start_sce_vm_context(&vm_context, ir);
-
+	Sce_VM_Context ctx_;
+	start_sce_vm_context(&ctx_, ir);
 	do{
-
-		run_sce_vm_context(&vm_context.ctx_, (const uint8_t*)event_name);
+		run_sce_vm_context(&ctx_.ctx_, (const uint8_t*)event_name);
 		int i;
 		printf("\n\nend(True : False, 1 : 0) => ");
 		scanf("%d", &i);
 		if(i) break;
 		sce_rflush(stdin);
 	}while(1);
-	bool runtime_error = vm_context.ctx_.ctx_status.vm_error_status.error_str != NULL;
-	create_bc_file(&ir, "test.scb");
+	bool runtime_error = ctx_.ctx_.ctx_status.vm_error_status.unwind_ != SCE_OS_EXCEPTION;
+	create_bc_file(&ir, binary_path);
 	delete_sce_binary_instructions(&ir);
-	run_vm_context_symbol(&vm_context.ctx_);
-	delete_run_vm_ctx(&vm_context.ctx_);
-	//printf("%d\n", sce_speed_alloc_leak());
+	run_vm_context_symbol(&ctx_.ctx_);
+	delete_run_vm_ctx(&ctx_.ctx_);
 	dump_sce_speed_alloc_leak(stdout);
 	return runtime_error ? EXIT_FAILURE : EXIT_SUCCESS;
 }

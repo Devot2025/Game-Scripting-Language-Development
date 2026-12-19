@@ -5,9 +5,6 @@
 #include "sce_run_vm_helper.h"
 #include "sce_os_dl.hint"
 
-
-
-
 #define sce_built_in_prefix(func_name) sce_##func_name
 #define sce_built_in_basic_define(func_name) void sce_built_in_prefix(func_name)(uint32_t argc, Sce_Virtual_Register* svrs, struct Sce_Context_Heap_Table * heap_,Sce_VM_Context_Status* dst_)
 #define SCE_DMP_DEVELOPMENT_VM_SERIOUS_ERROR(fptr1_)\

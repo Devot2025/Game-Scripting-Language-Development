@@ -22,4 +22,5 @@
 #define SET_NEW_TYPE_(type_) (type_)
 
 #endif
+
 #endif // C_HEADER_HELPER_HINT_

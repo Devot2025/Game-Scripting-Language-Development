@@ -1,7 +1,12 @@
 #ifndef SCE_NEW_PROCESS_H_
 #define SCE_NEW_PROCESS_H_
 #if defined(_WIN32) || defined(_WIN64)
+#ifndef WIN_CROSS_COMPILER
 #include <Windows.h>
+#else
+#include <windows.h>
+#endif
+
 typedef PROCESS_INFORMATION sce_os_process_t;
 typedef STARTUPINFOA sce_os_status_t;
 typedef struct Sce_OS_Proccess{

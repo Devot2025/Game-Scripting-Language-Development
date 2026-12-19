@@ -1,7 +1,17 @@
-#ifndef SCE_OS_DL_HINT_
+ #ifndef SCE_OS_DL_HINT_
 #define SCE_OS_DL_HINT_
-#if defined(_WIN32) || defined(_WIN64) 
-#define sce_dl_strap __declspec(dllexport)
+#if defined(_WIN32) || defined(_WIN64)
+#define sce_dl_import __declspec(dllimport)
+#define sce_dl_export __declspec(dllexport)
+#ifndef SCE_C_SL_EXPORT
+#if SCE_C_DL_EXPORT
+#define sce_dl_strap sce_dl_export
+#else
+#define sce_dl_strap sce_dl_import
+#endif
+#else
+#define sce_dl_strap
+#endif
 #else
 #define sce_dl_strap
 

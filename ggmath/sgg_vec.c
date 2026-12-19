@@ -1,6 +1,4 @@
 #include "sgg_vec.h"
-#define _USE_MATH_DEFINES
-#include <math.h>
 void sgg_trs_mat4(SGG_Mat4 * dst, SGG_Quaternion * rot, SGG_Vector3 * pos, SGG_Vector3 * scale){
      SGG_Quaternion x_rot = {
         rot->x * rot->x,
@@ -99,14 +97,14 @@ void sgg_identity(SGG_Mat4* dst){
 }
 
 float length_vector2(const SGG_Vector2 * src_vec2){
-    return sqrt(
+    return sqrtf(
         src_vec2->x * src_vec2->x + 
         src_vec2->y * src_vec2->y
     );
 }
 
 float length_vector3(const SGG_Vector3 * src_vec3){
-    return sqrt(
+    return sqrtf(
         src_vec3->x * src_vec3->x + 
         src_vec3->y * src_vec3->y + 
         src_vec3->z * src_vec3->z
@@ -114,7 +112,7 @@ float length_vector3(const SGG_Vector3 * src_vec3){
 }
 
 float length_vector4(const SGG_Vector4 * src_vec4){
-    return sqrt(
+    return sqrtf(
         src_vec4->x * src_vec4->x + 
         src_vec4->y * src_vec4->y + 
         src_vec4->z * src_vec4->z +
@@ -123,7 +121,7 @@ float length_vector4(const SGG_Vector4 * src_vec4){
 }
 
 float length_quaternion(const SGG_Quaternion * src_quat){
-    return sqrt(
+    return sqrtf(
         src_quat->x * src_quat->x + 
         src_quat->y * src_quat->y + 
         src_quat->z * src_quat->z +
@@ -159,7 +157,7 @@ void normalize_vector3(SGG_Vector3 * dst_vec3){
 
 float calc_radius(float degree){
 
-    return degree * M_PI / 180.0f;
+    return degree * M_PI_F / 180.0f;
 }
 
 
@@ -448,9 +446,9 @@ void sgg_inverse(SGG_Mat4 * dst_mat4){
     }
     for (int i = 0; i < 4; ++i) {
         int pivot_row = i;
-        float max_abs = fabs(a[i][i]);
+        float max_abs = fabsf(a[i][i]);
         for (int r = i + 1; r < 4; ++r) {
-            float v = fabs(a[r][i]);
+            float v = fabsf(a[r][i]);
             if (v > max_abs) { max_abs = v; pivot_row = r; }
         }
         if (max_abs < EPS) return;
@@ -547,17 +545,17 @@ void sgg_sphere_matrix(float * sph_mat, float stack_count, float sector_count, f
     SGG_Vector3 pos;
 
     float length_inv = 1.0f / radius;
-    float sector_step = 2.0f * M_PI / sector_count;
-    float stack_step = M_PI / stack_count;
+    float sector_step = 2.0f * M_PI_F / sector_count;
+    float stack_step = M_PI_F / stack_count;
     uint32_t stride = attr_num == 1 ? 6 : 3;
     for(uint32_t i = 0, index = 0; i <= stack_count; ++i){
-        float stack_angle = M_PI / 2.0f - i * stack_step;
-        float xy = radius * cos(stack_angle);
-        pos.z = radius * sin(stack_angle);    
+        float stack_angle = M_PI_F / 2.0f - (float)i * stack_step;
+        float xy = radius * cosf(stack_angle);
+        pos.z = radius * sinf(stack_angle);    
         for(uint32_t j = 0; j <= sector_count; ++j){
-            float sector_angle = j * sector_step;
-            pos.x = xy * cos(sector_angle);
-            pos.y = xy * sin(sector_angle);
+            float sector_angle = (float)j * sector_step;
+            pos.x = xy * cosf(sector_angle);
+            pos.y = xy * sinf(sector_angle);
             SGG_Vector3 a_pos = pos;
             *(sph_mat + index) = a_pos.x;
             *(sph_mat + index + 1) = a_pos.y;
@@ -594,7 +592,7 @@ bool look_rotation_vec3_quat(SGG_Quaternion * rot_quat, const SGG_Vector3 * a_po
         SGG_Vector3 b_axis = {1.0f, 0.0f, 0.0f};
         if(sgg_absf(a_dir->x) > 0.9f) b_axis = (SGG_Vector3){0.0f, 1.0f, 0.0f};
         cross_sgg_vector3(&axis, a_dir, &b_axis);
-        *rot_quat = quat_axis_angle_vec3_rad(M_PI, axis);
+        *rot_quat = quat_axis_angle_vec3_rad(M_PI_F, axis);
         
         return true;
     }

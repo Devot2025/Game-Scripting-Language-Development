@@ -150,15 +150,15 @@ static sce_vm_ope_min_t compare_promoted_value(Sce_Virtual_Memory* svrl, Sce_Vir
 		switch (svrl->sce_run_value.value_type) {
 		case E_Sce_Run_Bool_Value:
 		{
-			uint64_t tmp1_ = (uint64_t)access_svr_bvalue(*svrl);
-			uint64_t tmp_ = access_svr_ivalue(*svrr);
+			int64_t tmp1_ = (int64_t)access_svr_bvalue(*svrl);
+			int64_t tmp_ = access_svr_ivalue(*svrr);
 			if (tmp1_ > tmp_) return SCE_COMPARE_GREATER;
 			if (tmp1_ < tmp_) return SCE_COMPARE_LESS;
 			return SCE_COMPARE_EQUAL;
 		}
 		case E_Sce_Run_Char_Value: {
-			uint64_t tmp1_ = (uint64_t)access_svr_cvalue(*svrl);
-			uint64_t tmp_ = access_svr_ivalue(*svrr);
+			int64_t tmp1_ = (int64_t)access_svr_cvalue(*svrl);
+			int64_t tmp_ = access_svr_ivalue(*svrr);
 			if (tmp1_ > tmp_) return SCE_COMPARE_GREATER;
 			if (tmp1_ < tmp_) return SCE_COMPARE_LESS;
 			return SCE_COMPARE_EQUAL;
@@ -310,8 +310,8 @@ void leq_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Machine_I
 	Sce_Virtual_Register* svrr = get_svr(sce_vm_context, SCE_VIRTUAL_REGISTER_CMP_RETURN);
 	if (is_svr_value_type(*svr1, E_Sce_Run_Mem_Value)) tmp_svr1 = access_svr_mvalue(*tmp_svr1);
 	if (is_svr_value_type(*svr2, E_Sce_Run_Mem_Value)) tmp_svr2 = access_svr_mvalue(*tmp_svr2);
-	sce_resolve_builtin_register_type(tmp_svr1);
-	sce_resolve_builtin_register_type(tmp_svr2);
+	resolve_sce_const_memory_type(tmp_svr1);//<=sce_resolve_builtin_register_type(tmp_svr1);
+	resolve_sce_const_memory_type(tmp_svr2);//<=sce_resolve_builtin_register_type(tmp_svr2);
 
 	sce_vm_ope_min_t i = is_valid_cmp_value_type(tmp_svr1, tmp_svr2);
 	if (i == VALUE_IS_CMP_ALWAYS_FALSE) {
@@ -349,8 +349,8 @@ void eq_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Machine_In
 	Sce_Virtual_Register* svrr = get_svr(sce_vm_context, SCE_VIRTUAL_REGISTER_CMP_RETURN);
 	if (is_svr_value_type(*svr1, E_Sce_Run_Mem_Value)) tmp_svr1 = access_svr_mvalue(*tmp_svr1);
 	if (is_svr_value_type(*svr2, E_Sce_Run_Mem_Value)) tmp_svr2 = access_svr_mvalue(*tmp_svr2);
-	sce_resolve_builtin_register_type(tmp_svr1);
-	sce_resolve_builtin_register_type(tmp_svr2);
+	resolve_sce_const_memory_type(tmp_svr1);//<=sce_resolve_builtin_register_type(tmp_svr1);
+	resolve_sce_const_memory_type(tmp_svr2);//<=sce_resolve_builtin_register_type(tmp_svr2);
 
 	sce_vm_ope_min_t i = is_valid_cmp_value_type(tmp_svr1, tmp_svr2);
 	if (i == VALUE_IS_CMP_ALWAYS_FALSE) {
@@ -389,8 +389,8 @@ void neq_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Machine_I
 	Sce_Virtual_Register* svrr = get_svr(sce_vm_context, SCE_VIRTUAL_REGISTER_CMP_RETURN);
 	if (is_svr_value_type(*svr1, E_Sce_Run_Mem_Value)) tmp_svr1 = access_svr_mvalue(*tmp_svr1);
 	if (is_svr_value_type(*svr2, E_Sce_Run_Mem_Value)) tmp_svr2 = access_svr_mvalue(*tmp_svr2);
-	sce_resolve_builtin_register_type(tmp_svr1);
-	sce_resolve_builtin_register_type(tmp_svr2);
+	resolve_sce_const_memory_type(tmp_svr1);//<=sce_resolve_builtin_register_type(tmp_svr1);
+	resolve_sce_const_memory_type(tmp_svr2);//<=sce_resolve_builtin_register_type(tmp_svr2);
 
 	sce_vm_ope_min_t i = is_valid_cmp_value_type(tmp_svr1, tmp_svr2);
 	if (i == VALUE_IS_CMP_ALWAYS_FALSE) {
@@ -421,8 +421,8 @@ void ls_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Machine_In
 	Sce_Virtual_Register* svrr = get_svr(sce_vm_context, SCE_VIRTUAL_REGISTER_CMP_RETURN);
 	if (is_svr_value_type(*svr1, E_Sce_Run_Mem_Value)) tmp_svr1 = access_svr_mvalue(*tmp_svr1);
 	if (is_svr_value_type(*svr2, E_Sce_Run_Mem_Value)) tmp_svr2 = access_svr_mvalue(*tmp_svr2);
-	sce_resolve_builtin_register_type(tmp_svr1);
-	sce_resolve_builtin_register_type(tmp_svr2);
+	resolve_sce_const_memory_type(tmp_svr1);//<=sce_resolve_builtin_register_type(tmp_svr1);
+	resolve_sce_const_memory_type(tmp_svr2);//<=sce_resolve_builtin_register_type(tmp_svr2);
 
 	sce_vm_ope_min_t i = is_valid_cmp_value_type(tmp_svr1, tmp_svr2);
 	if (i == VALUE_IS_CMP_ALWAYS_FALSE) {
@@ -463,8 +463,8 @@ void gt_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Machine_In
 	Sce_Virtual_Register* svrr = get_svr(sce_vm_context, SCE_VIRTUAL_REGISTER_CMP_RETURN);
 	if (is_svr_value_type(*svr1, E_Sce_Run_Mem_Value)) tmp_svr1 = access_svr_mvalue(*tmp_svr1);
 	if (is_svr_value_type(*svr2, E_Sce_Run_Mem_Value)) tmp_svr2 = access_svr_mvalue(*tmp_svr2);
-	sce_resolve_builtin_register_type(tmp_svr1);
-	sce_resolve_builtin_register_type(tmp_svr2);
+	resolve_sce_const_memory_type(tmp_svr1);//<=sce_resolve_builtin_register_type(tmp_svr1);
+	resolve_sce_const_memory_type(tmp_svr2);//<=sce_resolve_builtin_register_type(tmp_svr2);
 
 	sce_vm_ope_min_t i = is_valid_cmp_value_type(tmp_svr1, tmp_svr2);
 	if (i == VALUE_IS_CMP_ALWAYS_FALSE) {
@@ -505,8 +505,8 @@ void geq_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Machine_I
 	Sce_Virtual_Register* svrr = get_svr(sce_vm_context, SCE_VIRTUAL_REGISTER_CMP_RETURN);
 	if (is_svr_value_type(*svr1, E_Sce_Run_Mem_Value)) tmp_svr1 = access_svr_mvalue(*tmp_svr1);
 	if (is_svr_value_type(*svr2, E_Sce_Run_Mem_Value)) tmp_svr2 = access_svr_mvalue(*tmp_svr2);
-	sce_resolve_builtin_register_type(tmp_svr1);
-	sce_resolve_builtin_register_type(tmp_svr2);
+	resolve_sce_const_memory_type(tmp_svr1);//<=sce_resolve_builtin_register_type(tmp_svr1);
+	resolve_sce_const_memory_type(tmp_svr2);//<=sce_resolve_builtin_register_type(tmp_svr2);
 	sce_vm_ope_min_t i = is_valid_cmp_value_type(tmp_svr1, tmp_svr2);
 	if (i == VALUE_IS_CMP_ALWAYS_FALSE) {
 		set_register_bool_value(*svrr, false);
@@ -537,9 +537,8 @@ void geq_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Machine_I
 void test_sce_vm_context(Sce_Run_VM_Context* sce_vm_context, Sce_Binary_Machine_Instructions* inst_) {
 	Sce_Virtual_Register* svr1 = get_svr(sce_vm_context, inst_->ope1);
 	Sce_Virtual_Register* svrr = get_svr(sce_vm_context, SCE_VIRTUAL_REGISTER_CMP_RETURN);
-	Sce_Virtual_Register* t_svr1 = svr1;
 	if (is_svr_type(svr1, E_Sce_Run_Mem_Value)) svr1 = access_svr_mvalue(*svr1);
-	sce_resolve_builtin_register_type(svr1);
+	resolve_sce_const_memory_type(svr1);//<=sce_resolve_builtin_register_type(svr1);
 	
 	switch (access_svr_value(*svr1).value_type){
 	case E_Sce_Run_Null_Value:
@@ -619,6 +618,8 @@ void logical_not_sce_vm_context(Sce_Run_VM_Context* vm_context, Sce_Binary_Machi
 
 		return;
 	}
+	sce_const_memory_setter_specific_operation(*result, set_register_bool_value(tmp_, resv_);, set_register_bool_value(*result, resv_););
+	/*
 	if(is_svr_type(result, E_Sce_Run_Const_Member_Value)) {
 		Sce_Virtual_Memory tmp_;
 		set_register_bool_value(tmp_, resv_);
@@ -627,6 +628,7 @@ void logical_not_sce_vm_context(Sce_Run_VM_Context* vm_context, Sce_Binary_Machi
 	else {
 		set_register_bool_value(*result, resv_);
 	}
+	**/
 }
 
 void bitwise_not_sce_vm_context(Sce_Run_VM_Context* vm_context, Sce_Binary_Machine_Instructions* inst_) {
@@ -637,12 +639,16 @@ void bitwise_not_sce_vm_context(Sce_Run_VM_Context* vm_context, Sce_Binary_Machi
 		access_vm_ctx_for_throw(ctx_bitwise_not_integer_failed, *vm_context);
 		return;
 	}
+
+	sce_const_memory_setter_specific_operation(*result, set_register_bool_value(tmp_, ~access_svr_ivalue(*value));, set_register_int_value(*result, ~access_svr_ivalue(*value)););
+	/*
 	if(is_svr_type(result, E_Sce_Run_Const_Member_Value)){
 		Sce_Virtual_Memory tmp_;
-		set_register_bool_value(tmp_, ~access_svr_ivalue(*value));
-		access_svr_const_mem_func(*result, NULL, BUILT_IN_MEMBERS_SETTER_STATUS);
+		
+		access_svr_const_mem_func(*result, &tmp_, BUILT_IN_MEMBERS_SETTER_STATUS);
 	}
 	else set_register_int_value(*result, ~access_svr_ivalue(*value));
+	*/
 }
 
 bool get_bitwise_integer_operand(
@@ -657,7 +663,7 @@ bool get_bitwise_integer_operand(
 		return false;
 	}
 	reg = sce_resolve_register_type(reg);
-	sce_resolve_builtin_register_type(reg);
+	resolve_sce_const_memory_type(reg);//<=sce_resolve_builtin_register_type(reg);
 	if (!reg || !is_svr_type(reg, E_Sce_Run_Int_Value)) {
 		access_vm_ctx_for_throw(ctx_bitwise_integer_failed, *vm_context);
 		return false;

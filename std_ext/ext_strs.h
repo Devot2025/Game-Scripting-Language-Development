@@ -37,8 +37,10 @@ long long int change_str_to_long_long_int(int * error_code, const char * str);
 unsigned int change_str_to_u_int(int * error_code, const char * str);
 unsigned long int change_str_to_long_u_int(int * error_code, const char * str);
 unsigned long long int change_str_to_long_long_u_int(int * error_code, const char * str);
+void str_float_checker(int * error_code, const char * cache_str, bool * s_float_check);
 float change_str_to_float(int * error_code, const char * str);
 double change_str_to_double(int * error_code, const char * str);
+long double change_str_to_doubles(int *error_code, const char *str);
 uint32_t change_str_ptr_str32(const char ** next_str);
 uint32_t change_strs_and_idx_str32(const char * next_str, size_t * str_idx);
 

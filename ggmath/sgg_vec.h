@@ -1,4 +1,4 @@
-#ifndef _SGG_VEC_H_
+﻿#ifndef _SGG_VEC_H_
 #define _SGG_VEC_H_
 #include <math.h>
 #include <float.h>
@@ -6,6 +6,11 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "c_header_helper.hint"
+
+#define _USE_MATH_DEFINES
+#include <math.h>
+#define M_PI_F (float)M_PI
+
 #define EPS 1e-8f
 #define sgg_vec_si_strap static inline
 
@@ -19,7 +24,7 @@
     mat4->m[idx + 1 * 4] = m2,\
     mat4->m[idx + 2 * 4] = m3,\
     mat4->m[idx + 3 * 4] = m4
-#define convert_degree_rad(d_degree) (M_PI * (double)d_degree) / phi_degree  
+#define convert_degree_rad(d_degree) ((float)((M_PI * (double)d_degree) / phi_degree))
 #define convert_rad_degree(d_rad) (float)((phi_degree * d_rad) / M_PI)  
 #define phi_degree 180.0
 
@@ -152,19 +157,19 @@ void sgg_sphere_matrix(float * sph_mat, float stack_count, float sector_count, f
 bool look_rotation_vec3_quat(SGG_Quaternion * rot_quat, const SGG_Vector3 * a_pos, const SGG_Vector3 * b_pos, SGG_Vector3 * a_dir);
 SGG_Vector3 look_rotation_vec3(SGG_Vector3 a_pos, SGG_Vector3 b_pos, SGG_Vector3 a_dir);
 sgg_vec_si_strap SGG_Mat3 mat4_to_mat3(const SGG_Mat4 * mat4){
-    return (SGG_Mat3){
+    return (SGG_Mat3){{
         mat4->m[0], mat4->m[1], mat4->m[2],
         mat4->m[4], mat4->m[5], mat4->m[6],
         mat4->m[8], mat4->m[9], mat4->m[10],
-    };
+    }};
 }
 sgg_vec_si_strap SGG_Mat4 mat3_to_mat4(const SGG_Mat3 * mat3){
-    return (SGG_Mat4){
+    return (SGG_Mat4){{
         mat3->m[0], mat3->m[1], mat3->m[2], 0.0f,
         mat3->m[3], mat3->m[4], mat3->m[5], 0.0f,
         mat3->m[6], mat3->m[7], mat3->m[8], 0.0f,
         0.0f      , 0.0f      , 0.0f       , 1.0f
-    };
+    }};
 }
 
 /**
@@ -207,12 +212,12 @@ sgg_vec_si_strap SGG_Mat4 quat_rotation_matrix(const SGG_Quaternion q){
     float x2 = q.x * q.x;
     float y2 = q.y * q.y;
     float z2 = q.z * q.z;
-    return (SGG_Mat4){
+    return (SGG_Mat4){{
         1 - 2 * y2 - 2 * z2, 2 * q.x * q.y + 2 * q.w * q.z, 2 * q.x * q.z - 2 * q.w * q.y, 0,
         2 * q.x * q.y - 2 * q.w * q.z,  1 - 2 * x2 - 2 * z2, 2 * q.y * q.z + 2 * q.w * q.x, 0,
         2 * q.x * q.z + 2 * q.w * q.y, 2 * q.y * q.z - 2 * q.w * q.x, 1 - 2 * x2 - 2 * y2, 0,
-        0, 0, 0, 1,
-    };
+        0, 0, 0, 1
+    }};
 }
 
 sgg_vec_si_strap SGG_Mat4 d_quat_rotation_matrix(const SGG_Quaternion q, const SGG_Vector3 t){
@@ -248,17 +253,17 @@ sgg_vec_si_strap SGG_Mat4 d_quat_rotation_matrix(const SGG_Quaternion q, const S
     float x2 = q.x * q.x;
     float y2 = q.y * q.y;
     float z2 = q.z * q.z;
-    return (SGG_Mat4){
+    return (SGG_Mat4){{
         1 - 2 * y2 - 2 * z2, 2 * q.x * q.y + 2 * q.w * q.z, 2 * q.x * q.z - 2 * q.w * q.y, t.x,
         2 * q.x * q.y - 2 * q.w * q.z,  1 - 2 * x2 - 2 * z2, 2 * q.y * q.z + 2 * q.w * q.x, t.y,
         2 * q.x * q.z + 2 * q.w * q.y, 2 * q.y * q.z - 2 * q.w * q.x, 1 - 2 * x2 - 2 * y2, t.z,
         0, 0, 0, 1,
-    };
+    }};
 }
 sgg_vec_si_strap SGG_Vector2 rotation_vec2(SGG_Vector2 a, SGG_Vector2 b, int degree){
     float rad = convert_degree_rad(degree);
-    float rcos = cos(rad);
-    float rsin = sin(rad);
+    float rcos = cosf(rad);
+    float rsin = sinf(rad);
     sub_vector2_vector2(&b, &a);
     return (SGG_Vector2){rcos * b.x + -rsin * b.y + a.x, rsin * b.x + rcos * b.y + a.x};
 
@@ -315,8 +320,8 @@ sgg_vec_si_strap SGG_Vector3 rotation_deg_xyz_vec3(float deg_x, float deg_y, flo
 sgg_vec_si_strap SGG_Quaternion quat_axis_angle_vec3(float deg, SGG_Vector3 axis){
     normalize_vector3(&axis);
     float rad = convert_degree_rad(deg);
-    float sr = sin(rad * 0.5f);
-    float cr = cos(rad * 0.5f);
+    float sr = sinf(rad * 0.5f);
+    float cr = cosf(rad * 0.5f);
     return (SGG_Quaternion){
         axis.x * sr, axis.y * sr, axis.z * sr, cr
     };
@@ -324,8 +329,8 @@ sgg_vec_si_strap SGG_Quaternion quat_axis_angle_vec3(float deg, SGG_Vector3 axis
 
 sgg_vec_si_strap SGG_Quaternion quat_axis_angle_vec3_rad(float rad, SGG_Vector3 axis){
     normalize_vector3(&axis);
-    float sr = sin(rad * 0.5f);
-    float cr = cos(rad * 0.5f);
+    float sr = sinf(rad * 0.5f);
+    float cr = cosf(rad * 0.5f);
     return (SGG_Quaternion){
         axis.x * sr, axis.y * sr, axis.z * sr, cr
     };
@@ -396,11 +401,14 @@ sgg_vec_si_strap void sgg_slerp_quaternion(SGG_Quaternion * dv, const SGG_Quater
         dot_value = -dot_value;
         sgg_neg_quaternion(&eev);
     }
-    if(dot_value > 0.9995f) return sgg_nlerp_quaternion(dv, sv, &eev, t);
-    float theta = acos(dot_value);
-    float tt = sin((1 - t) * theta);
-    float tu = sin(theta);
-    float tv = sin(t * theta);
+    if(dot_value > 0.9995f) {
+        sgg_nlerp_quaternion(dv, sv, &eev, t);
+        return;
+    }
+    float theta = acosf(dot_value);
+    float tt = sinf((1 - t) * theta);
+    float tu = sinf(theta);
+    float tv = sinf(t * theta);
     dv->x = (tt / tu) * sv->x + (tv / tu) * eev.x;
     dv->y = (tt / tu) * sv->y + (tv / tu) * eev.y;
     dv->z = (tt / tu) * sv->z + (tv / tu) * eev.z;

@@ -1,5 +1,21 @@
 ﻿#include "ext_alloc.h"
 #define BASE_ALLOC_SIZE 10
+#ifdef USE_SHARE_STD_NO_WARRANTY
+#include "stdlib.h"
+void * bbmalloc__(size_t s_){
+	return malloc(s_);
+}
+void * bbcalloc__(size_t n, size_t s_){
+	return calloc(n, s_);
+}
+void * bbrealloc__(void * b_, size_t s_){
+	return realloc(b_, s_);
+}
+void bbfree__(void * b_){
+	free(b_);
+}
+#endif
+
 bool safety_realloc(void** block, size_t now_index, size_t* now_size, size_t type_size) {
 	
 	if (now_index < *now_size) return true;	

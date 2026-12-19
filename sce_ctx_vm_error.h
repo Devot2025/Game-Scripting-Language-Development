@@ -51,6 +51,7 @@ static const char sce_value_type_error[] = "Invalid memory type : %s";
 #define SCE_SYSTEM_CALL_ERROR "%"PRId64" don't exit system call idx."
 #define SCE_SYSTEM_CALL_TYPE_ERROR "system call idx can'nt able to %s type ."
 #define SCE_CALC_NUMERIC_TYPE_ERROR "%s is not numeric type."
+#define SCE_CALC_LOCK_TYPE_ERROR "%s is a locked memory type and cannot be calculated."
 #define SCE_TEST_FOO_ERROR "FOO"
 #define SCE_FATAL_TERMINATION_ERROR "VM EXECUTION CANNOT CONTINUE."
 #define set_runtime_errors(dst, level, i_db, format, ...)\
@@ -64,38 +65,51 @@ E_Sce_Run_Type_Value_Exception_Value,\
 SCE_CALC_NUMERIC_TYPE_ERROR,\
 str1\
 )
+#define calc_lock_type_failed(vm_error_status, dst_, hp_, str1) \
+set_status_basic_child_object_setter(\
+(vm_error_status),\
+dst_,\
+(hp_),\
+E_Sce_Run_Type_Value_Exception_Value,\
+SCE_CALC_LOCK_TYPE_ERROR,\
+str1\
+)
 
-Sce_Status_Base_Objects construct_vm_basic_status(uint8_t * fatal_err_str, const uint8_t * error_str, ...);
-Sce_Stack_Trace * new_stack_trace(Sce_VM_Label_Table_Context * lc_);
-Sce_Stack_Trace * delete_stack_trace(Sce_Stack_Trace * src_);
-ctx_error_t new_vm_basic_status(Sce_Virtual_Register *const svrr, Sce_Status_Base_Objects sbo_, Sce_Context_Heap_Table * hp_, Sce_Stack_Trace * st_, Sce_Run_Value_Type vt_child_type);
-ctx_error_t new_vm_critical_error(Sce_Virtual_Register *const svrr, Sce_Error_Objects sbo_, Sce_Internal_Debugger dbg_, Sce_Context_Heap_Table * hp_, Sce_Stack_Trace * st_,Sce_Run_Value_Type vt_child_type);
-ctx_error_t new_vm_fatal_error(Sce_Virtual_Register * svrr, Sce_Error_Objects sbo_, Sce_Internal_Debugger dbg_, Sce_Context_Heap_Table * hp_, Sce_Stack_Trace * st_, Sce_Run_Value_Type vt_child_type);
-ctx_error_t set_vm_fatal_error_object(Sce_Virtual_Register * svrr, Sce_Error_Objects sbo_, Sce_Internal_Debugger dbg_);
-ctx_error_t new_vm_error(Sce_Virtual_Register * const svrr, Sce_Error_Objects sbo_, Sce_Internal_Debugger dbg_, Sce_Context_Heap_Table * hp_, Sce_Stack_Trace * st_,Sce_Run_Value_Type vt_child_type);
+typedef char error_char_t ;
+#define cast_error_string  (error_char_t*)
+#include "sce_os_dl.hint"
+sce_dl_strap Sce_Status_Base_Objects construct_vm_basic_status(char * fatal_err_str, const char * error_str, ...);
+sce_dl_strap Sce_Stack_Trace * new_stack_trace(Sce_VM_Label_Table_Context * lc_);
+sce_dl_strap Sce_Stack_Trace * delete_stack_trace(Sce_Stack_Trace * src_);
+sce_dl_strap ctx_error_t new_vm_basic_status(Sce_Virtual_Register *const svrr, Sce_Status_Base_Objects sbo_, Sce_Context_Heap_Table * hp_, Sce_Stack_Trace * st_, Sce_Run_Value_Type vt_child_type);
+sce_dl_strap ctx_error_t new_vm_critical_error(Sce_Virtual_Register *const svrr, Sce_Error_Objects sbo_, Sce_Internal_Debugger dbg_, Sce_Context_Heap_Table * hp_, Sce_Stack_Trace * st_,Sce_Run_Value_Type vt_child_type);
+sce_dl_strap ctx_error_t new_vm_fatal_error(Sce_Virtual_Register * svrr, Sce_Error_Objects sbo_, Sce_Internal_Debugger dbg_, Sce_Context_Heap_Table * hp_, Sce_Stack_Trace * st_, Sce_Run_Value_Type vt_child_type);
+sce_dl_strap ctx_error_t set_vm_fatal_error_object(Sce_Virtual_Register * svrr, Sce_Error_Objects sbo_, Sce_Internal_Debugger dbg_);
+sce_dl_strap ctx_error_t new_vm_error(Sce_Virtual_Register * const svrr, Sce_Error_Objects sbo_, Sce_Internal_Debugger dbg_, Sce_Context_Heap_Table * hp_, Sce_Stack_Trace * st_,Sce_Run_Value_Type vt_child_type);
+
 #define set_status_basic_object_setter(vm_status_, svr, hp_,  format, ...)\
-do{ctx_error_t check = new_vm_basic_status(svr,construct_vm_basic_status(NULL, format, ##__VA_ARGS__), hp_, new_stack_trace(vm_status_.label_context_), E_Sce_Run_Status_Basic_Object_Value);\
-if(check == -1){check = set_vm_fatal_error_object(svr, construct_vm_basic_status(&sce_fatal_buffer[0], SCE_FATAL_TERMINATION_ERROR), set_debug_information(0, NULL, 0));}vm_status_.vm_error_status.unwind_ = check;}\
+do{ctx_error_t check = new_vm_basic_status(svr,construct_vm_basic_status(NULL, cast_error_string format, ##__VA_ARGS__), hp_, new_stack_trace(vm_status_.label_context_), E_Sce_Run_Status_Basic_Object_Value);\
+if(check == -1){check = set_vm_fatal_error_object(svr, construct_vm_basic_status(&sce_fatal_buffer[0], cast_error_string SCE_FATAL_TERMINATION_ERROR), set_debug_information(0, NULL, 0));}vm_status_.vm_error_status.unwind_ = check;}\
 while(0);
 
 #define set_status_basic_child_object_setter(vm_status_,svr, hp_, child_type_,  format, ...)\
-do{ctx_error_t check = new_vm_basic_status(svr,construct_vm_basic_status(NULL, format, ##__VA_ARGS__), hp_, new_stack_trace(vm_status_.label_context_), child_type_); \
-if(check == -1){check = set_vm_fatal_error_object(svr, construct_vm_basic_status(&sce_fatal_buffer[0], SCE_FATAL_TERMINATION_ERROR), set_debug_information(0, NULL, 0));}vm_status_.vm_error_status.unwind_ = check;}\
+do{ctx_error_t check = new_vm_basic_status(svr,construct_vm_basic_status(NULL, cast_error_string format, ##__VA_ARGS__), hp_, new_stack_trace(vm_status_.label_context_), child_type_); \
+if(check == -1){check = set_vm_fatal_error_object(svr, construct_vm_basic_status(&sce_fatal_buffer[0], cast_error_string SCE_FATAL_TERMINATION_ERROR), set_debug_information(0, NULL, 0));}vm_status_.vm_error_status.unwind_ = check;}\
 while(0);
 
 #define set_fatal_error_object_setter(vm_status_,svr, hp_, child_type_,  format, ...)\
-do{ctx_error_t check = new_vm_fatal_error(svr,construct_vm_basic_status(&sce_fatal_buffer[0], format, ##__VA_ARGS__), set_debug_information(0, NULL, 0),hp_, new_stack_trace(vm_status_.label_context_), child_type_); \
-if(check == -1){check = set_vm_fatal_error_object(svr, construct_vm_basic_status(&sce_fatal_buffer[0], SCE_FATAL_TERMINATION_ERROR), set_debug_information(0, NULL, 0));}vm_status_.vm_error_status.unwind_ = check;}\
+do{ctx_error_t check = new_vm_fatal_error(svr,construct_vm_basic_status(&sce_fatal_buffer[0],cast_error_string format, ##__VA_ARGS__), set_debug_information(0, NULL, 0),hp_, new_stack_trace(vm_status_.label_context_), child_type_); \
+if(check == -1){check = set_vm_fatal_error_object(svr, construct_vm_basic_status(&sce_fatal_buffer[0], cast_error_string SCE_FATAL_TERMINATION_ERROR), set_debug_information(0, NULL, 0));}vm_status_.vm_error_status.unwind_ = check;}\
 while(0);
 
 #define set_critical_error_object_setter(vm_status_,svr, hp_, child_type_,  format, ...)\
-do{ctx_error_t check = new_vm_critical_error(svr,construct_vm_basic_status(NULL, format, ##__VA_ARGS__), set_debug_information(0, NULL, 0),hp_, new_stack_trace(vm_status_.label_context_), child_type_); \
-if(check == -1){check = set_vm_fatal_error_object(svr, construct_vm_basic_status(&sce_fatal_buffer[0], SCE_FATAL_TERMINATION_ERROR), set_debug_information(0, NULL, 0));}vm_status_.vm_error_status.unwind_ = check;}\
+do{ctx_error_t check = new_vm_critical_error(svr,construct_vm_basic_status(NULL, cast_error_string format, ##__VA_ARGS__), set_debug_information(0, NULL, 0),hp_, new_stack_trace(vm_status_.label_context_), child_type_); \
+if(check == -1){check = set_vm_fatal_error_object(svr, construct_vm_basic_status(&sce_fatal_buffer[0], cast_error_string SCE_FATAL_TERMINATION_ERROR), set_debug_information(0, NULL, 0));}vm_status_.vm_error_status.unwind_ = check;}\
 while(0);
 
 #define set_vm_error_child_object_setter(vm_status_,svr, hp_, child_type_,  format, ...)\
-do{ctx_error_t check = new_vm_error(svr,construct_vm_basic_status(NULL, format, ##__VA_ARGS__), set_debug_information(0, NULL, 0),hp_, new_stack_trace(vm_status_.label_context_), child_type_); \
-if(check == -1){check = set_vm_fatal_error_object(svr, construct_vm_basic_status(&sce_fatal_buffer[0], SCE_FATAL_TERMINATION_ERROR), set_debug_information(0, NULL, 0));}vm_status_.vm_error_status.unwind_ = check;}\
+do{ctx_error_t check = new_vm_error(svr,construct_vm_basic_status(NULL, cast_error_string format, ##__VA_ARGS__), set_debug_information(0, NULL, 0),hp_, new_stack_trace(vm_status_.label_context_), child_type_); \
+if(check == -1){check = set_vm_fatal_error_object(svr, construct_vm_basic_status(&sce_fatal_buffer[0], cast_error_string SCE_FATAL_TERMINATION_ERROR), set_debug_information(0, NULL, 0));}vm_status_.vm_error_status.unwind_ = check;}\
 while(0);
 
 #define test_foo_failed(vm_status_, dst_, hp_) \
